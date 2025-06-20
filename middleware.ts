@@ -3,9 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 export function middleware(request: NextRequest) {
   const hostname = request.nextUrl.hostname;
   const pathname = request.nextUrl.pathname;
-  
+  console.log('hostname', hostname);
+  console.log('KRAIJAI_HOST', process.env.NEXT_PUBLIC_KRAIJAI_HOST);
+
   // Handle production environment
   if (hostname === process.env.NEXT_PUBLIC_KRAIJAI_HOST) {
+    
     // Don't rewrite if the path already includes /splitbill
     if (pathname.startsWith('/splitbill/')) {
       return NextResponse.next();
