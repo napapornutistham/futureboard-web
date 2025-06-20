@@ -5,7 +5,7 @@ export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   
   // Handle production environment
-  if (hostname === 'splitbill.futureboard.xyz') {
+  if (hostname === process.env.NEXT_PUBLIC_KRAIJAI_HOST) {
     // Don't rewrite if the path already includes /splitbill
     if (pathname.startsWith('/splitbill/')) {
       return NextResponse.next();
