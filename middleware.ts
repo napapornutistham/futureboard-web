@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  const hostname = request.nextUrl.hostname;
+  
+  const hostname = request.headers.get('x-forwarded-host') || request.headers.get('host');
   const pathname = request.nextUrl.pathname;
   console.log('hostname', hostname);
   console.log('KRAIJAI_HOST', process.env.NEXT_PUBLIC_KRAIJAI_HOST);
