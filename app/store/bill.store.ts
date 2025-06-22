@@ -23,3 +23,9 @@ export const useBillStore = create<BillStore>((set) => ({
     set({ billId: billId ?? '' });
   },
 }));
+
+// Add hydration safety
+if (typeof window !== 'undefined') {
+  // Only run on client side
+  useBillStore.setState(useBillStore.getState());
+}

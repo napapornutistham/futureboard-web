@@ -4,8 +4,12 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
+import { useBillStore } from '@/app/store/bill.store';
+import { useUserStore } from '@/app/store/user.store';
+import { initLiff, isLoggedIn, login, getProfile } from '@/app/service/liff.service';
+import { updateOrCreateUser } from '@/app/service/user.service';
 
-const BASE_URL = process.env.NODE_ENV === 'development' ? '/splitbill' : '';
+const BASE_URL = process.env.NODE_ENV === 'development' ? '/kraijai' : '';
 
 interface Order {
   name: string;
@@ -48,7 +52,7 @@ const formatNumber = (num: number) => {
 };
 
 function calculateTotalAmount(orders: Order[]): number {
-  return orders.reduce((total, order) => total + order.value, 0);
+  return orders.reduce((sum, order) => sum + order.value, 0);
 }
 
 function calculatePersonalSummary(person: string, orders: Order[]): Person {
@@ -68,32 +72,39 @@ function calculatePersonalSummary(person: string, orders: Order[]): Person {
     name: person,
     paid,
     owes,
-    balance: paid - owes
+    balance: paid - owes,
+    promptpay: undefined
   };
 }
 
 function calculatePaymentDetails(people: Person[]): PaymentDetail[] {
   const payments: PaymentDetail[] = [];
-  const debtors = people.filter(p => p.balance < 0).sort((a, b) => a.balance - b.balance);
-  const creditors = people.filter(p => p.balance > 0).sort((a, b) => b.balance - a.balance);
-
-  for (const debtor of debtors) {
-    let remainingDebt = Math.abs(debtor.balance);
+  const sortedPeople = [...people].sort((a, b) => b.balance - a.balance);
+  
+  let i = 0;
+  let j = sortedPeople.length - 1;
+  
+  while (i < j) {
+    const creditor = sortedPeople[i];
+    const debtor = sortedPeople[j];
     
-    for (const creditor of creditors) {
-      if (remainingDebt <= 0 || creditor.balance <= 0) continue;
-      
-      const paymentAmount = Math.min(remainingDebt, creditor.balance);
-      if (paymentAmount > 0) {
-        payments.push({
-          from: debtor.name,
-          to: creditor.name,
-          amount: paymentAmount
-        });
-        remainingDebt -= paymentAmount;
-        creditor.balance -= paymentAmount;
-      }
+    if (creditor.balance <= 0 || debtor.balance >= 0) break;
+    
+    const amount = Math.min(creditor.balance, -debtor.balance);
+    
+    if (amount > 0) {
+      payments.push({
+        from: debtor.name,
+        to: creditor.name,
+        amount
+      });
     }
+    
+    creditor.balance -= amount;
+    debtor.balance += amount;
+    
+    if (creditor.balance === 0) i++;
+    if (debtor.balance === 0) j--;
   }
   
   return payments;
@@ -106,6 +117,11 @@ export default function SharedBill() {
   const [shareData, setShareData] = useState<ShareData | null>(null);
   const [copiedPromptpay, setCopiedPromptpay] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [liffReady, setLiffReady] = useState(false);
+  const { billId, loadBillId: loadBillIdFromStore } = useBillStore();
+  const user = useUserStore((state) => state.user);
+  const setUser = useUserStore((state) => state.setUser);
 
   const handleCopyPromptpay = (promptpay: string) => {
     navigator.clipboard.writeText(promptpay);
@@ -115,9 +131,60 @@ export default function SharedBill() {
   };
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Initialize LIFF and load user data
+  useEffect(() => {
+    if (!mounted || typeof window === 'undefined') return;
+    
+    const init = async () => {
+      try {
+        await initLiff();
+        if (!isLoggedIn()) {
+          console.log('User not logged in, redirecting to login');
+          login();
+          return;
+        }
+        
+        const profile = await getProfile();
+        if (profile) {
+          setUser({
+            userId: profile.userId,
+            displayName: profile.displayName,
+            pictureUrl: profile.pictureUrl,
+            statusMessage: profile.statusMessage,
+          });
+          console.log('Profile loaded:', profile);
+          await updateOrCreateUser(profile);
+          
+          // Load billId from store
+          await loadBillIdFromStore(profile.userId);
+        }
+        setLiffReady(true);
+      } catch (err) {
+        console.error('LIFF init error:', err);
+        // Continue without LIFF if there's an error
+        setLiffReady(true);
+      }
+    };
+    
+    init();
+  }, [mounted, setUser, loadBillIdFromStore]);
+
+  // Load billId from store when user is available
+  useEffect(() => {
+    if (mounted && user?.userId && liffReady) {
+      loadBillIdFromStore(user.userId);
+    }
+  }, [mounted, user?.userId, liffReady, loadBillIdFromStore]);
+
+  useEffect(() => {
+    if (!mounted || !params.id) return;
+    
     const loadSharedBill = async () => {
       try {
-        const response = await fetch(`/splitbill/api/share?id=${params.id}`);
+        const response = await fetch(`/kraijai/api/share?id=${params.id}`);
         if (!response.ok) {
           if (response.status === 404) {
             setError('Shared bill not found');
@@ -136,9 +203,8 @@ export default function SharedBill() {
         console.log(data);
         setShareData(data);
         
-        // Check if current user is the owner
-        const savedShareId = localStorage.getItem('billShareId');
-        setIsOwner(savedShareId === params.id);
+        // Check if current user is the owner using bill store
+        setIsOwner(billId === params.id);
         
         toast.success('Bill loaded successfully');
       } catch (error) {
@@ -150,13 +216,26 @@ export default function SharedBill() {
       }
     };
 
-    if (params.id) {
-      loadSharedBill();
-    }
-  }, [params.id]);
+    loadSharedBill();
+  }, [params.id, mounted, billId]);
 
-  if (loading) {
-    return <div className="flex justify-center items-center min-h-screen">Loading...</div>;
+  // Update isOwner when billId changes
+  useEffect(() => {
+    if (params.id && billId) {
+      setIsOwner(billId === params.id);
+    }
+  }, [billId, params.id]);
+
+  // Show loading state until component is mounted and data is loaded
+  if (!mounted || loading || !liffReady) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
@@ -330,11 +409,11 @@ export default function SharedBill() {
       </div>
 
       <div className="mt-4 text-sm text-center text-gray-500 dark:text-gray-400">
-        Generated on: {new Date(shareData.timestamp).toLocaleString()}
+        Generated on: {new Date(shareData.timestamp).toISOString().replace('T', ' ').slice(0, 19)}
       </div>
 
       <div className="mt-6 text-center space-y-4 md:space-y-0 md:space-x-4">
-        {isOwner && (
+        {mounted && isOwner && (
           <Link 
             href={`${BASE_URL}/?id=${params.id}`}
             className="inline-block bg-green-500 text-white px-6 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"

@@ -9,13 +9,16 @@ export default function KraiJaiIndex() {
   const router = useRouter();
   const [checking, setChecking] = useState(true);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   const checkLiff = useCallback(async () => {
+    if (!isClient) return;
+    
     try {
       await initLiff();
       if (isLoggedIn()) {
         setLoggedIn(true);
-        router.replace('/splitbill/app');
+        router.replace('/kraijai/app');
       } else {
         setLoggedIn(false);
       }
@@ -26,16 +29,25 @@ export default function KraiJaiIndex() {
     } finally {
       setChecking(false);
     }
-  }, [router]);
+  }, [router, isClient]);
 
   useEffect(() => {
-    checkLiff();
-  }, [checkLiff]);
+    setIsClient(true);
+  }, []);
 
-  if (checking) {
+  useEffect(() => {
+    if (isClient) {
+      checkLiff();
+    }
+  }, [checkLiff, isClient]);
+
+  if (!isClient || checking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FBFFE9] text-gray-800 dark:bg-gray-900 dark:text-gray-100">
-        <span className="text-xl font-mono">Loading...</span>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
+          <span className="text-xl font-mono">Loading...</span>
+        </div>
       </div>
     );
   }

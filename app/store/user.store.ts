@@ -18,3 +18,9 @@ export const useUserStore = create<UserStore>((set) => ({
   setUser: (user) => set({ user }),
   clearUser: () => set({ user: null }),
 }));
+
+// Add hydration safety
+if (typeof window !== 'undefined') {
+  // Only run on client side
+  useUserStore.setState(useUserStore.getState());
+}

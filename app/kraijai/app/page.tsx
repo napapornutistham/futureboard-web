@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'react-hot-toast';
-import { initLiff, isLoggedIn, login, getProfile } from '../../service/liff.service';
+import { initLiff, isLoggedIn, login, getProfile, sendMessage } from '../../service/liff.service';
 import { useUserStore } from '../../store/user.store';
 import type { UserStore } from '../../store/user.store';
 import { useRouter } from 'next/navigation';
@@ -95,9 +95,14 @@ export default function App() {
   // Add new state for initialization
   const [isInitialized, setIsInitialized] = useState(false);
 
+  // Set client flag on mount
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   // Consolidate initialization logic into a single useEffect
   useEffect(() => {
-    if (typeof window === 'undefined' || isInitialized) return;
+    if (!isClient || typeof window === 'undefined' || isInitialized) return;
     
     const init = async () => {
       try {
@@ -128,7 +133,7 @@ export default function App() {
             
             // Load the bill data
             try {
-              const response = await fetch(`/splitbill/api/share?id=${loadedBillId}`);
+              const response = await fetch(`/kraijai/api/share?id=${loadedBillId}`);
               if (response.ok) {
                 const data = await response.json();
                 if (data && data.people && data.orders) {
@@ -188,7 +193,7 @@ export default function App() {
       }
     };
     init();
-  }, [isInitialized, setUser]);
+  }, [isClient, isInitialized, setUser, setBillId]);
 
   // Keep the update effect for saving changes
   useEffect(() => {
@@ -314,6 +319,79 @@ export default function App() {
   //   return orders.reduce((sum, order) => sum + (order.value || 0), 0);
   // };
 
+  const handleSubmitBill = async () => {
+    if (!currentBillId) {
+      toast.error('Please save the bill first before submitting');
+      return;
+    }
+
+    if (people.length === 0 || orders.length === 0) {
+      toast.error('Please add people and orders before submitting the bill');
+      return;
+    }
+
+    try {
+      // Calculate bill summary
+      const totalAmount = orders.reduce((sum, order) => sum + order.value, 0);
+      const personBalances = people.map(person => {
+        const { paid, owes, balance } = calculatePersonBalance(person.name);
+        return {
+          name: person.name,
+          paid,
+          owes,
+          balance
+        };
+      });
+
+      const paymentDetails = calculatePaymentDetails(people);
+
+      // Create message content
+      let messageText = `🍽️ Bill Summary\n\n`;
+      messageText += `Total Amount: ${formatNumber(totalAmount)} THB\n`;
+      messageText += `Number of Orders: ${orders.length}\n`;
+      messageText += `Number of People: ${people.length}\n\n`;
+
+      messageText += `📋 Orders:\n`;
+      orders.forEach((order, index) => {
+        messageText += `${index + 1}. ${order.name} - ${formatNumber(order.value)} THB\n`;
+        messageText += `   Split between: ${order.selectedPeople.join(', ')}\n`;
+        messageText += `   Paid by: ${order.payer}\n\n`;
+      });
+
+      messageText += `💰 Individual Balances:\n`;
+      personBalances.forEach(person => {
+        messageText += `${person.name}:\n`;
+        messageText += `  Paid: ${formatNumber(person.paid)} THB\n`;
+        messageText += `  Owes: ${formatNumber(person.owes)} THB\n`;
+        messageText += `  Balance: ${formatNumber(person.balance)} THB\n\n`;
+      });
+
+      if (paymentDetails.length > 0) {
+        messageText += `💸 Payment Instructions:\n`;
+        paymentDetails.forEach((payment, index) => {
+          messageText += `${index + 1}. ${payment.from} → ${payment.to}: ${formatNumber(payment.amount)} THB\n`;
+        });
+      } else {
+        messageText += `✅ All payments are settled!\n`;
+      }
+
+      messageText += `\n📱 View full bill: ${window.location.origin}/kraijai/share/${currentBillId}`;
+
+      // Send message through LIFF
+      await sendMessage([
+        {
+          type: 'text',
+          text: messageText
+        }
+      ]);
+
+      toast.success('Bill submitted successfully! Check your LINE chat.');
+    } catch (error) {
+      console.error('Error submitting bill:', error);
+      toast.error('Failed to submit bill. Please try again.');
+    }
+  }
+
   const handleShare = async () => {
     if (!currentBillId) {
       toast.error('Please save the bill first before sharing');
@@ -321,12 +399,12 @@ export default function App() {
     }
 
     try {
-      const response = await fetch(`/splitbill/api/share?id=${currentBillId}`);
+      const response = await fetch(`/kraijai/api/share?id=${currentBillId}`);
       if (!response.ok) {
         throw new Error('Failed to verify bill');
       }
 
-      const shareUrl = `${window.location.origin}/splitbill/share/${currentBillId}`;
+      const shareUrl = `${window.location.origin}/kraijai/share/${currentBillId}`;
       
       window.location.href = shareUrl;
     } catch (error) {
@@ -350,7 +428,7 @@ export default function App() {
     };
 
     try {
-      const response = await fetch('/splitbill/api/share', {
+      const response = await fetch('/kraijai/api/share', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -359,7 +437,7 @@ export default function App() {
       });
       
       const { shareId } = await response.json();
-      const shareUrl = `${window.location.origin}/splitbill/share/${shareId}`;
+      const shareUrl = `${window.location.origin}/kraijai/share/${shareId}`;
       
       navigator.clipboard.writeText(shareUrl);
       setShowCopied(true);
@@ -485,7 +563,7 @@ export default function App() {
     setShowSaveConfirmModal(false);
   };
 
-  // Add effect to save billShareId to localStorage when currentBillId changes
+  // Add effect to save billShareId when currentBillId changes
   useEffect(() => {
     if (isClient && isSaveEnabled && currentBillId) {
       if (user?.userId) setBillId(user.userId, currentBillId);
@@ -678,9 +756,14 @@ export default function App() {
     }
   };
 
-  if (!liffReady || !user) {
+  if (!liffReady || !user || !isClient) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-xl">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center text-xl bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
+          <p>Loading...</p>
+        </div>
+      </div>
     );
   }
 
@@ -689,7 +772,7 @@ export default function App() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center dark:text-[#FBFFE9]">KraiJai</h1>
 
-        <div className="flex mb-6 gap-4 justify-end">
+        <div className="flex mb-6 gap-4 justify-center">
           <button
             className={`py-2 px-6 font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
               activeTab === 'users'
@@ -777,7 +860,10 @@ export default function App() {
               <li>Add all people who are splitting the bill</li>
               <li>Each person&apos;s name must be unique</li>
               <li>You can add an optional Promptpay number for each person to make money transfers easier</li>
+              <li>Click &quot;Edit&quot; to modify a person&apos;s name or Promptpay number</li>
               <li>You can remove people if they haven&apos;t been added to any orders</li>
+              <li>Use &quot;Create New Bill&quot; to start a fresh bill session</li>
+              <li>Your bill data is automatically saved as you make changes</li>
             </ol>
           </div>
         </div>
@@ -920,6 +1006,15 @@ export default function App() {
                   >
                     Review Bill
                   </button>
+                  <button
+                    onClick={handleSubmitBill}
+                    className="bg-orange-500 text-white px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+                    title="Share Bill"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
+                    </svg>
+                  </button>
                 </div>
               </div>
               <p className="font-bold text-lg border-b-2 border-black pb-3 flex justify-between">
@@ -975,9 +1070,13 @@ export default function App() {
             <h3 className="font-bold mb-3">📝 How to use:</h3>
             <ol className="list-decimal list-inside space-y-2 text-sm">
               <li>Enter the order name and total amount</li>
-              <li>Select who&apos;s splitting this order (use "All" button to select everyone)</li>
+              <li>Select who&apos;s splitting this order (use &quot;All&quot; button to select everyone)</li>
+              <li>Choose who paid for this specific order</li>
               <li>The amount will be split equally between selected people</li>
-              <li>Review the summary and share the bill when done</li>
+              <li>Click &quot;Edit&quot; to modify order details, split selection, or payer</li>
+              <li>Review the summary which shows individual balances and payment instructions</li>
+              <li>Use &quot;Copy&quot; to copy the share link, &quot;Review Bill&quot; to view the bill page, or &quot;Share&quot; to send via LINE</li>
+              <li>Payment instructions show who needs to pay whom to settle all debts</li>
             </ol>
           </div>
         </div>
@@ -993,46 +1092,6 @@ export default function App() {
               </svg>
               Create New Bill
             </button>
-            
-            {isClient && (
-              <div className="flex items-center gap-2">
-                <label className="inline-flex items-center cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    className="sr-only peer" 
-                    checked={isSaveEnabled}
-                    onChange={handleToggleSave}
-                  />
-                  <div className="relative w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600 dark:peer-checked:bg-blue-600"></div>
-                  <span className="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300">Save Bill?</span>
-                </label>
-                <div className="relative group">
-                  <span className="cursor-help text-xl">💡</span>
-                  <div className="absolute right-0 w-64 p-3 bg-yellow-100/80 dark:bg-yellow-900/80 rounded-lg shadow-lg border-2 border-black dark:border-white opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                    <h3 className="font-bold mb-2">Tips for Save Feature:</h3>
-                    <ul className="list-disc list-inside space-y-1 text-sm">
-                      <li>Toggle "Save Bill" to enable/disable saving</li>
-                      <li>When enabled, your bill data will be saved</li>
-                      <li>Click the "Save" button to manually save your latest changes</li>
-                      <li>Your saved bill will be available even after closing the browser</li>
-                      <li>Disabling save will remove the saved data from your browser</li>
-                    </ul>
-                  </div>
-                </div>
-                {isSaveEnabled && (
-                  <button
-                    onClick={handleSave}
-                    disabled={isSaving}
-                    className="bg-[#829aff] text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none flex items-center gap-2"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h-2v5.586l-1.293-1.293z" />
-                    </svg>
-                    {isSaving ? 'Saving...' : 'Save'}
-                  </button>
-                )}
-              </div>
-            )}
           </div>
         </div>
 
