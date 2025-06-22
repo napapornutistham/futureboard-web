@@ -608,6 +608,76 @@ export default function App() {
     return payments;
   };
 
+  // Add handler for creating new bill
+  const handleCreateNewBill = async () => {
+    if (!user?.userId) return;
+    
+    try {
+      // Create a new bill in shared_bills
+      const { data: newBill, error: createError } = await supabase
+        .from('shared_bills')
+        .insert({
+          people: [],
+          orders: [],
+          payment_info: {
+            accountName: '',
+            promptpay: '',
+            fullName: '',
+            bankName: '',
+          },
+          expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .select()
+        .single();
+
+      if (createError) {
+        console.error('Error creating new bill:', createError);
+        toast.error('Failed to create new bill');
+        return;
+      }
+
+      // Reset all state to fresh bill
+      setPeople([]);
+      setOrders([]);
+      setNewName('');
+      setNewPromptpay('');
+      setNewOrder('');
+      setNewOrderValue('');
+      setSelectedPeople([]);
+      setSelectedPayer('');
+      setPaymentInfo({
+        accountName: '',
+        promptpay: '',
+        fullName: '',
+        bankName: '',
+      });
+      setNameError('');
+      setEditingOrder(null);
+      setEditingPerson(null);
+      setEditOrderName('');
+      setEditOrderValue('');
+      setEditSelectedPeople([]);
+      setEditSelectedPayer('');
+      setEditNameError('');
+      setEditPersonName('');
+      setEditPersonPromptpay('');
+      setEditPersonNameError('');
+
+      // Set new bill ID and enable save
+      if (newBill) {
+        console.log('Created new bill:', newBill.id);
+        setCurrentBillId(newBill.id);
+        setIsSaveEnabled(true);
+        await setBillId(user.userId, newBill.id);
+        toast.success('New bill created successfully!');
+      }
+    } catch (error) {
+      console.error('Error creating new bill:', error);
+      toast.error('Failed to create new bill');
+    }
+  };
+
   if (!liffReady || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center text-xl">Loading...</div>
@@ -619,7 +689,7 @@ export default function App() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center dark:text-[#FBFFE9]">KraiJai</h1>
 
-        <div className="flex mb-6 gap-4 justify-center">
+        <div className="flex mb-6 gap-4 justify-end">
           <button
             className={`py-2 px-6 font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
               activeTab === 'users'
@@ -914,31 +984,39 @@ export default function App() {
 
         <div className="flex flex-col gap-4 mb-6">
           <div className="flex justify-end gap-2 items-center">
+            <button
+              onClick={handleCreateNewBill}
+              className="bg-green-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+              </svg>
+              Create New Bill
+            </button>
+            
             {isClient && (
-              <>
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center cursor-pointer">
-                    <input 
-                      type="checkbox" 
-                      className="sr-only peer" 
-                      checked={isSaveEnabled}
-                      onChange={handleToggleSave}
-                    />
-                    <div className="relative w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600 dark:peer-checked:bg-blue-600"></div>
-                    <span className="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300">Save Bill?</span>
-                  </label>
-                  <div className="relative group">
-                    <span className="cursor-help text-xl">💡</span>
-                    <div className="absolute right-0 w-64 p-3 bg-yellow-100/80 dark:bg-yellow-900/80 rounded-lg shadow-lg border-2 border-black dark:border-white opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                      <h3 className="font-bold mb-2">Tips for Save Feature:</h3>
-                      <ul className="list-disc list-inside space-y-1 text-sm">
-                        <li>Toggle "Save Bill" to enable/disable saving</li>
-                        <li>When enabled, your bill data will be saved</li>
-                        <li>Click the "Save" button to manually save your latest changes</li>
-                        <li>Your saved bill will be available even after closing the browser</li>
-                        <li>Disabling save will remove the saved data from your browser</li>
-                      </ul>
-                    </div>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex items-center cursor-pointer">
+                  <input 
+                    type="checkbox" 
+                    className="sr-only peer" 
+                    checked={isSaveEnabled}
+                    onChange={handleToggleSave}
+                  />
+                  <div className="relative w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600 dark:peer-checked:bg-blue-600"></div>
+                  <span className="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300">Save Bill?</span>
+                </label>
+                <div className="relative group">
+                  <span className="cursor-help text-xl">💡</span>
+                  <div className="absolute right-0 w-64 p-3 bg-yellow-100/80 dark:bg-yellow-900/80 rounded-lg shadow-lg border-2 border-black dark:border-white opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                    <h3 className="font-bold mb-2">Tips for Save Feature:</h3>
+                    <ul className="list-disc list-inside space-y-1 text-sm">
+                      <li>Toggle "Save Bill" to enable/disable saving</li>
+                      <li>When enabled, your bill data will be saved</li>
+                      <li>Click the "Save" button to manually save your latest changes</li>
+                      <li>Your saved bill will be available even after closing the browser</li>
+                      <li>Disabling save will remove the saved data from your browser</li>
+                    </ul>
                   </div>
                 </div>
                 {isSaveEnabled && (
@@ -953,7 +1031,7 @@ export default function App() {
                     {isSaving ? 'Saving...' : 'Save'}
                   </button>
                 )}
-              </>
+              </div>
             )}
           </div>
         </div>
