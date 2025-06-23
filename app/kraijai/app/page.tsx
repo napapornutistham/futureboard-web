@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'react-hot-toast';
 import { initLiff, isLoggedIn, login, getProfile, sendMessage } from '../../service/liff.service';
@@ -81,7 +81,8 @@ const cleanupOrphanedEmptyBills = async () => {
   }
 };
 
-export default function App() {
+// Create a separate component that uses useSearchParams
+function AppContent() {
   const [people, setPeople] = useState<{ name: string; value: number; promptpay?: string }[]>([]);
   const [newName, setNewName] = useState('');
   const [newPromptpay, setNewPromptpay] = useState('');
@@ -198,20 +199,16 @@ export default function App() {
         const profile = await getProfile();
         if (profile) {
           console.log('User profile loaded:', profile.userId);
-          setUser({
-            userId: profile.userId,
-            displayName: profile.displayName,
-            pictureUrl: profile.pictureUrl,
-            statusMessage: profile.statusMessage,
-          });
-          console.log('profile', profile);
+          setUser(profile);
+          
+          // Update or create user in database
           await updateOrCreateUser(profile);
           
-          // Clean up any existing duplicate sessions for this user
+          // Clean up duplicate sessions for this user
+          await cleanupDuplicateSessionsForUser(profile.userId);
+          
+          // Clean up orphaned empty bills only once per session
           if (!cleanupPerformedRef.current) {
-            console.log('Cleaning up duplicate sessions...');
-            await cleanupDuplicateSessionsForUser(profile.userId);
-            
             // Clean up orphaned empty bills
             console.log('Cleaning up orphaned empty bills...');
             await cleanupOrphanedEmptyBills();
@@ -412,14 +409,14 @@ export default function App() {
         console.log('App initialization completed successfully');
         setLiffReady(true);
         setIsInitialized(true);
+      } catch (error) {
+        console.error('Error during app initialization:', error);
+        toast.error('Failed to initialize app');
+      } finally {
         initInProgressRef.current = false;
-        setBillIdCalledRef.current = false;
-      } catch (err) {
-        console.error('LIFF init error:', err);
-        initInProgressRef.current = false;
-        setBillIdCalledRef.current = false;
       }
     };
+
     init();
   }, [setUser, setBillId, searchParams]);
 
@@ -1775,5 +1772,26 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+// Loading component for Suspense fallback
+function AppLoading() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+        <p className="text-gray-600 dark:text-gray-300">Loading...</p>
+      </div>
+    </div>
+  );
+}
+
+// Main wrapper component with Suspense
+export default function App() {
+  return (
+    <Suspense fallback={<AppLoading />}>
+      <AppContent />
+    </Suspense>
   );
 }

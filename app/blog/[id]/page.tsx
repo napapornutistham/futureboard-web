@@ -84,13 +84,14 @@ const blogPosts = [
 ];
 
 interface BlogPostPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
-export default function BlogPostPage({ params }: BlogPostPageProps) {
-  const post = blogPosts.find(p => p.id === parseInt(params.id));
+export default async function BlogPostPage({ params }: BlogPostPageProps) {
+  const { id } = await params;
+  const post = blogPosts.find(p => p.id === parseInt(id));
   
   if (!post) {
     notFound();
