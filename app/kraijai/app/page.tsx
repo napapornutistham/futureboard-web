@@ -1200,7 +1200,7 @@ export default function App() {
         {/* Sticky View My Bills Button */}
         <Link
           href="/kraijai/list"
-          className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black dark:text-white p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black dark:border-white"
+          className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black"
           aria-label="View My Bills"
           title="View My Bills"
         >
@@ -1318,20 +1318,20 @@ export default function App() {
 
         <div className={`mb-6 space-y-4 ${activeTab === 'orders' ? 'block' : 'hidden'}`} id="bill-order-form">
           <div className="space-y-4 bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
-            <div className="flex gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4">
               <input
                 type="text"
                 value={newOrder}
                 onChange={(e) => setNewOrder(e.target.value)}
                 placeholder="Order"
-                className="flex-1 border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
+                className="w-full border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
               />
               <input
                 type="number"
                 value={newOrderValue}
                 onChange={(e) => setNewOrderValue(e.target.value)}
                 placeholder="Amount"
-                className="w-32 border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
+                className="w-full sm:w-32 border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
               />
             </div>
 
@@ -1543,9 +1543,6 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M10 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clipRule="evenodd" />
-                  </svg>
                   Create New Bill
                 </>
               )}

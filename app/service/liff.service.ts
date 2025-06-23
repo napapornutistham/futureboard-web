@@ -130,11 +130,21 @@ export async function sendMessageToChannel(messages: any[], channelId: string = 
             // This would typically require LINE Bot API integration
         }));
         
-        // Check if we can send messages directly
+        // In LINE app, always use shareTargetPicker for better compatibility
         if (liff.isInClient()) {
-            await liff.sendMessages(enhancedMessages);
-            console.log(`Message sent to channel: ${channelId}`);
-            return true;
+            if (liff.isApiAvailable('shareTargetPicker')) {
+                const shareTargetPickerResult = await liff.shareTargetPicker(enhancedMessages);
+                if (shareTargetPickerResult && 'status' in shareTargetPickerResult) {
+                    console.log(`Message shared to channel: ${channelId}`);
+                    return shareTargetPickerResult.status === 'success';
+                }
+                return false;
+            } else {
+                // Fallback to sendMessages only if shareTargetPicker is not available
+                await liff.sendMessages(enhancedMessages);
+                console.log(`Message sent to channel: ${channelId}`);
+                return true;
+            }
         }
         
         // If not in LINE app, use shareTargetPicker
@@ -172,11 +182,21 @@ export async function sendMessageToUser(messages: any[], userId: string = TARGET
             // This would typically require LINE Bot API integration
         }));
         
-        // Check if we can send messages directly
+        // In LINE app, always use shareTargetPicker for better compatibility
         if (liff.isInClient()) {
-            await liff.sendMessages(enhancedMessages);
-            console.log(`Message sent to user: ${userId}`);
-            return true;
+            if (liff.isApiAvailable('shareTargetPicker')) {
+                const shareTargetPickerResult = await liff.shareTargetPicker(enhancedMessages);
+                if (shareTargetPickerResult && 'status' in shareTargetPickerResult) {
+                    console.log(`Message shared to user: ${userId}`);
+                    return shareTargetPickerResult.status === 'success';
+                }
+                return false;
+            } else {
+                // Fallback to sendMessages only if shareTargetPicker is not available
+                await liff.sendMessages(enhancedMessages);
+                console.log(`Message sent to user: ${userId}`);
+                return true;
+            }
         }
         
         // If not in LINE app, use shareTargetPicker
@@ -218,11 +238,21 @@ export async function sendMessageToTarget(messages: any[], channelId: string = T
             }
         }));
         
-        // Check if we can send messages directly
+        // In LINE app, always use shareTargetPicker for better compatibility
         if (liff.isInClient()) {
-            await liff.sendMessages(enhancedMessages);
-            console.log(`Message sent to channel: ${channelId} and user: ${userId}`);
-            return true;
+            if (liff.isApiAvailable('shareTargetPicker')) {
+                const shareTargetPickerResult = await liff.shareTargetPicker(enhancedMessages);
+                if (shareTargetPickerResult && 'status' in shareTargetPickerResult) {
+                    console.log(`Message shared to channel: ${channelId} and user: ${userId}`);
+                    return shareTargetPickerResult.status === 'success';
+                }
+                return false;
+            } else {
+                // Fallback to sendMessages only if shareTargetPicker is not available
+                await liff.sendMessages(enhancedMessages);
+                console.log(`Message sent to channel: ${channelId} and user: ${userId}`);
+                return true;
+            }
         }
         
         // If not in LINE app, use shareTargetPicker
