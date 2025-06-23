@@ -9,7 +9,8 @@ import type { UserStore } from '../../store/user.store';
 import { useRouter } from 'next/navigation';
 import { updateOrCreateUser } from '@/app/service/user.service';
 import { useBillStore } from '@/app/store/bill.store';
-import { loadBillId } from '@/app/service/bill.service';
+import { loadBillId, cleanupDuplicateSessionsForUser } from '@/app/service/bill.service';
+import Link from 'next/link';
 
 // Add this helper function at the top of the file after imports
 const formatNumber = (num: number) => {
@@ -24,7 +25,6 @@ export default function App() {
   const [newPromptpay, setNewPromptpay] = useState('');
   const [activeTab, setActiveTab] = useState('users');
   const [isSaveEnabled, setIsSaveEnabled] = useState(false);
-  const [isClient, setIsClient] = useState(false);
   const router = useRouter();
 
   // Add new states for orders
@@ -76,6 +76,9 @@ export default function App() {
   // Add new state for confirmation modal
   const [showSaveConfirmModal, setShowSaveConfirmModal] = useState(false);
 
+  // Add new state for delete confirmation modal
+  const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
+
   // Add new state for editing person
   const [editingPerson, setEditingPerson] = useState<{
     index: number;
@@ -95,14 +98,9 @@ export default function App() {
   // Add new state for initialization
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Set client flag on mount
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
   // Consolidate initialization logic into a single useEffect
   useEffect(() => {
-    if (!isClient || typeof window === 'undefined' || isInitialized) return;
+    if (isInitialized) return;
     
     const init = async () => {
       try {
@@ -122,6 +120,9 @@ export default function App() {
           });
           console.log('profile', profile);
           await updateOrCreateUser(profile);
+          
+          // Clean up any existing duplicate sessions for this user
+          await cleanupDuplicateSessionsForUser(profile.userId);
           
           // Load existing bill session
           const loadedBillId = await loadBillId(profile.userId);
@@ -193,7 +194,7 @@ export default function App() {
       }
     };
     init();
-  }, [isClient, isInitialized, setUser, setBillId]);
+  }, [isInitialized, setUser, setBillId]);
 
   // Keep the update effect for saving changes
   useEffect(() => {
@@ -248,11 +249,6 @@ export default function App() {
     }]);
     setNewName('');
     setNewPromptpay('');
-
-    // Set billId when first data is added
-    if (currentBillId && user?.userId && isSaveEnabled) {
-      setBillId(user.userId, currentBillId);
-    }
   };
 
   const handleRemovePerson = (index: number) => {
@@ -411,8 +407,6 @@ export default function App() {
       console.error('Error sharing bill:', error);
       toast.error('Failed to generate share link. Please try saving the bill again.');
     }
-
-    if (user?.userId) setBillId(user.userId, currentBillId);
   };
 
   // Update handleCopyLink similarly
@@ -534,8 +528,6 @@ export default function App() {
 
   // Modify handleToggleSave to show confirmation
   const handleToggleSave = () => {
-    if (!isClient) return;
-    
     const newSaveState = !isSaveEnabled;
     
     if (newSaveState) {
@@ -562,13 +554,6 @@ export default function App() {
   const handleCancelSaveDisable = () => {
     setShowSaveConfirmModal(false);
   };
-
-  // Add effect to save billShareId when currentBillId changes
-  useEffect(() => {
-    if (isClient && isSaveEnabled && currentBillId) {
-      if (user?.userId) setBillId(user.userId, currentBillId);
-    }
-  }, [currentBillId, isSaveEnabled, isClient, user?.userId, setBillId]);
 
   // Modify handleSave to return a promise
   const handleSave = async () => {
@@ -605,8 +590,6 @@ export default function App() {
     } finally {
       setIsSaving(false);
     }
-
-    if (user?.userId) setBillId(user.userId, currentBillId);
   };
 
   // Add handleEditPerson function
@@ -756,7 +739,60 @@ export default function App() {
     }
   };
 
-  if (!liffReady || !user || !isClient) {
+  // Add handler for deleting current bill
+  const handleDeleteBill = async () => {
+    if (!currentBillId || !user?.userId) return;
+    
+    try {
+      const response = await fetch(`/kraijai/api/delete?id=${currentBillId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete bill');
+      }
+
+      // Clear bill session
+      await clearBillId(user.userId);
+      
+      // Reset all state
+      setPeople([]);
+      setOrders([]);
+      setNewName('');
+      setNewPromptpay('');
+      setNewOrder('');
+      setNewOrderValue('');
+      setSelectedPeople([]);
+      setSelectedPayer('');
+      setPaymentInfo({
+        accountName: '',
+        promptpay: '',
+        fullName: '',
+        bankName: '',
+      });
+      setNameError('');
+      setEditingOrder(null);
+      setEditingPerson(null);
+      setEditOrderName('');
+      setEditOrderValue('');
+      setEditSelectedPeople([]);
+      setEditSelectedPayer('');
+      setEditNameError('');
+      setEditPersonName('');
+      setEditPersonPromptpay('');
+      setEditPersonNameError('');
+      setCurrentBillId(null);
+      setIsSaveEnabled(false);
+      setShowDeleteConfirmModal(false);
+
+      toast.success('Bill deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting bill:', error);
+      toast.error('Failed to delete bill');
+    }
+  };
+
+  if (!liffReady || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center text-xl bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <div className="text-center">
@@ -771,6 +807,29 @@ export default function App() {
     <div className="min-h-screen bg-[#FBFFE9] dark:bg-gray-900 text-gray-800 dark:text-gray">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center dark:text-[#FBFFE9]">KraiJai</h1>
+
+        {/* Sticky View My Bills Button */}
+        <Link
+          href="/kraijai/list"
+          className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black dark:text-white p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black dark:border-white"
+          aria-label="View My Bills"
+          title="View My Bills"
+        >
+          <svg
+            className="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
+          </svg>
+        </Link>
 
         <div className="flex mb-6 gap-4 justify-center">
           <button
@@ -1092,6 +1151,17 @@ export default function App() {
               </svg>
               Create New Bill
             </button>
+            {currentBillId && (
+              <button
+                onClick={() => setShowDeleteConfirmModal(true)}
+                className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                Delete Bill
+              </button>
+            )}
           </div>
         </div>
 
@@ -1280,6 +1350,30 @@ export default function App() {
                   Save Changes
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirmModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
+            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ Delete Bill</h2>
+            <p className="mb-4">Are you sure you want to delete this bill? This action cannot be undone and will permanently remove all bill data.</p>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setShowDeleteConfirmModal(false)}
+                className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteBill}
+                className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+              >
+                Delete Bill
+              </button>
             </div>
           </div>
         </div>

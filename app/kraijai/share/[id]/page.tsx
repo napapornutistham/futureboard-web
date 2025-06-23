@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
 import { useBillStore } from '@/app/store/bill.store';
@@ -112,6 +112,7 @@ function calculatePaymentDetails(people: Person[]): PaymentDetail[] {
 
 export default function SharedBill() {
   const params = useParams();
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [shareData, setShareData] = useState<ShareData | null>(null);
@@ -123,11 +124,31 @@ export default function SharedBill() {
   const user = useUserStore((state) => state.user);
   const setUser = useUserStore((state) => state.setUser);
 
+  // Add state for delete confirmation
+  const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
+
   const handleCopyPromptpay = (promptpay: string) => {
     navigator.clipboard.writeText(promptpay);
     setCopiedPromptpay(promptpay);
-    toast.success('PromptPay number copied!');
     setTimeout(() => setCopiedPromptpay(null), 2000);
+  };
+
+  const handleDeleteBill = async () => {
+    try {
+      const response = await fetch(`/kraijai/api/delete?id=${params.id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete bill');
+      }
+
+      toast.success('Bill deleted successfully!');
+      router.push('/kraijai/app');
+    } catch (error) {
+      console.error('Error deleting bill:', error);
+      toast.error('Failed to delete bill');
+    }
   };
 
   useEffect(() => {
@@ -413,21 +434,62 @@ export default function SharedBill() {
       </div>
 
       <div className="mt-6 text-center space-y-4 md:space-y-0 md:space-x-4">
-        {mounted && isOwner && (
-          <Link 
-            href={`${BASE_URL}/?id=${params.id}`}
-            className="inline-block bg-green-500 text-white px-6 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+        <div className="flex flex-col md:flex-row gap-4 justify-center items-center">
+          <button
+            onClick={() => router.back()}
+            className="inline-block bg-gray-500 text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
           >
-            Edit Bill
+            ← Back
+          </button>
+          
+          {mounted && isOwner && (
+            <>
+              <Link 
+                href={`${BASE_URL}/?id=${params.id}`}
+                className="inline-block bg-green-500 text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+              >
+                Edit
+              </Link>
+              <button
+                onClick={() => setShowDeleteConfirmModal(true)}
+                className="inline-block bg-red-500 text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+              >
+                Delete
+              </button>
+            </>
+          )}
+          <Link 
+            href="/" 
+            className="inline-block bg-[#829aff] text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+          >
+            Create New
           </Link>
-        )}
-        <Link 
-          href="/" 
-          className="inline-block bg-[#829aff] text-white px-6 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
-        >
-          Create New Bill
-        </Link>
+        </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirmModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
+            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ Delete Bill</h2>
+            <p className="mb-4">Are you sure you want to delete this bill? This action cannot be undone and will permanently remove all bill data.</p>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setShowDeleteConfirmModal(false)}
+                className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteBill}
+                className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+              >
+                Delete Bill
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 
