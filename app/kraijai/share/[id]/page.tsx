@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
@@ -126,6 +126,10 @@ export default function SharedBill() {
 
   // Add state for delete confirmation
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Add ref to track if bill has been loaded
+  const billLoadedRef = useRef(false);
 
   const handleCopyPromptpay = (promptpay: string) => {
     navigator.clipboard.writeText(promptpay);
@@ -134,9 +138,15 @@ export default function SharedBill() {
   };
 
   const handleDeleteBill = async () => {
+    if (isDeleting) return; // Prevent duplicate calls
+    
     try {
+      setIsDeleting(true);
       const response = await fetch(`/kraijai/api/delete?id=${params.id}`, {
         method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${user?.userId}`
+        }
       });
 
       if (!response.ok) {
@@ -148,6 +158,8 @@ export default function SharedBill() {
     } catch (error) {
       console.error('Error deleting bill:', error);
       toast.error('Failed to delete bill');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -179,7 +191,7 @@ export default function SharedBill() {
           console.log('Profile loaded:', profile);
           await updateOrCreateUser(profile);
           
-          // Load billId from store
+          // Load billId from store only once here
           await loadBillIdFromStore(profile.userId);
         }
         setLiffReady(true);
@@ -193,19 +205,20 @@ export default function SharedBill() {
     init();
   }, [mounted, setUser, loadBillIdFromStore]);
 
-  // Load billId from store when user is available
   useEffect(() => {
-    if (mounted && user?.userId && liffReady) {
-      loadBillIdFromStore(user.userId);
-    }
-  }, [mounted, user?.userId, liffReady, loadBillIdFromStore]);
-
-  useEffect(() => {
-    if (!mounted || !params.id) return;
+    if (!mounted || !params.id || billLoadedRef.current) return;
     
     const loadSharedBill = async () => {
       try {
-        const response = await fetch(`/kraijai/api/share?id=${params.id}`);
+        // Include authorization header if user is logged in
+        const headers: HeadersInit = {};
+        if (user?.userId) {
+          headers['Authorization'] = `Bearer ${user.userId}`;
+        }
+
+        const response = await fetch(`/kraijai/api/share?id=${params.id}`, {
+          headers
+        });
         if (!response.ok) {
           if (response.status === 404) {
             setError('Shared bill not found');
@@ -227,6 +240,9 @@ export default function SharedBill() {
         // Check if current user is the owner using bill store
         setIsOwner(billId === params.id);
         
+        // Mark as loaded to prevent duplicate calls
+        billLoadedRef.current = true;
+        
         toast.success('Bill loaded successfully');
       } catch (error) {
         console.error('Error loading shared bill:', error);
@@ -238,7 +254,7 @@ export default function SharedBill() {
     };
 
     loadSharedBill();
-  }, [params.id, mounted, billId]);
+  }, [params.id, mounted, user?.userId]);
 
   // Update isOwner when billId changes
   useEffect(() => {

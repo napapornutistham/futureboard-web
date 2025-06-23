@@ -1,11 +1,22 @@
 // import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
-// Initialize Supabase client
-// const supabase = createClient(
-//   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-//   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-// );
+
+// Helper function to get user ID from LINE user ID
+async function getUserIdFromLineId(lineUserId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('id')
+    .eq('line_user_id', lineUserId)
+    .maybeSingle();
+  
+  if (error) {
+    console.error('Error getting user ID:', error);
+    return null;
+  }
+  
+  return data?.id || null;
+}
 
 interface SharePayload {
   orders: {
@@ -60,6 +71,33 @@ export async function GET(request: Request) {
     
     if (!id) {
       return Response.json({ error: 'No ID provided' }, { status: 400 });
+    }
+
+    // Get the user ID from the Authorization header (LINE user ID) if provided
+    const authHeader = request.headers.get('authorization');
+    let userId = null;
+    
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const lineUserId = authHeader.substring(7); // Remove 'Bearer ' prefix
+      userId = await getUserIdFromLineId(lineUserId);
+    }
+
+    // If user is authenticated, check if they have access to this bill
+    if (userId) {
+      const { data: sessionData, error: sessionError } = await supabase
+        .from('bill_sessions')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('bill_id', id)
+        .maybeSingle();
+
+      if (sessionError) {
+        console.error('Error checking bill session:', sessionError);
+        // Continue without ownership validation for public access
+      } else if (!sessionData) {
+        // User is authenticated but doesn't own this bill - still allow public access
+        console.log('Authenticated user does not own this bill, allowing public access');
+      }
     }
 
     const { data, error } = await supabase

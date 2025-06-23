@@ -60,6 +60,7 @@ export default function KraiJaiList() {
   // Add state for delete confirmation
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
   const [billToDelete, setBillToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const checkLiff = useCallback(async () => {
     if (!isClient) return;
@@ -94,9 +95,9 @@ export default function KraiJaiList() {
     } finally {
       setChecking(false);
     }
-  }, [router, isClient]);
+  }, [isClient]);
 
-  const loadUserBills = async (lineUserId: string) => {
+  const loadUserBills = useCallback(async (lineUserId: string) => {
     try {
       setLoading(true);
       
@@ -143,7 +144,7 @@ export default function KraiJaiList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     setIsClient(true);
@@ -182,9 +183,15 @@ export default function KraiJaiList() {
   };
 
   const handleDeleteBill = async (billId: string) => {
+    if (isDeleting) return; // Prevent duplicate calls
+    
     try {
+      setIsDeleting(true);
       const response = await fetch(`/kraijai/api/delete?id=${billId}`, {
         method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${user?.userId}`
+        }
       });
 
       if (!response.ok) {
@@ -200,6 +207,8 @@ export default function KraiJaiList() {
     } catch (error) {
       console.error('Error deleting bill:', error);
       toast.error('Failed to delete bill');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -410,9 +419,10 @@ export default function KraiJaiList() {
               </button>
               <button
                 onClick={() => handleDeleteBill(billToDelete)}
-                className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all duration-150 ease-in-out"
+                disabled={isDeleting}
+                className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Delete Bill
+                {isDeleting ? 'Deleting...' : 'Delete Bill'}
               </button>
             </div>
           </div>

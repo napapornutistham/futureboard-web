@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'react-hot-toast';
 import { initLiff, isLoggedIn, login, getProfile, sendMessage } from '../../service/liff.service';
@@ -164,20 +164,40 @@ export default function App() {
   // Add new state to track if current bill is empty
   const [isCurrentBillEmpty, setIsCurrentBillEmpty] = useState(true);
 
+  // Add new state for create new bill loading
+  const [isCreatingNewBill, setIsCreatingNewBill] = useState(false);
+
+  // Add ref to track if cleanup has been performed
+  const cleanupPerformedRef = useRef(false);
+
+  // Add ref to track if initialization is in progress
+  const initInProgressRef = useRef(false);
+
+  // Add ref to track if setBillId has been called
+  const setBillIdCalledRef = useRef(false);
+
   // Consolidate initialization logic into a single useEffect
   useEffect(() => {
-    if (isInitialized) return;
+    if (isInitialized || initInProgressRef.current) {
+      console.log('App already initialized or initialization in progress, skipping...');
+      return;
+    }
+    
+    initInProgressRef.current = true;
+    console.log('Starting app initialization...');
     
     const init = async () => {
       try {
+        console.log('Initializing LIFF...');
         await initLiff();
         if (!isLoggedIn()) {
-          console.log('login');
+          console.log('User not logged in, redirecting to login...');
           login();
           return;
         }
         const profile = await getProfile();
         if (profile) {
+          console.log('User profile loaded:', profile.userId);
           setUser({
             userId: profile.userId,
             displayName: profile.displayName,
@@ -188,22 +208,66 @@ export default function App() {
           await updateOrCreateUser(profile);
           
           // Clean up any existing duplicate sessions for this user
-          await cleanupDuplicateSessionsForUser(profile.userId);
-          
-          // Clean up orphaned empty bills
-          await cleanupOrphanedEmptyBills();
+          if (!cleanupPerformedRef.current) {
+            console.log('Cleaning up duplicate sessions...');
+            await cleanupDuplicateSessionsForUser(profile.userId);
+            
+            // Clean up orphaned empty bills
+            console.log('Cleaning up orphaned empty bills...');
+            await cleanupOrphanedEmptyBills();
+            
+            cleanupPerformedRef.current = true;
+          }
           
           // Check if there's an id parameter in the URL for editing
           const editBillId = searchParams.get('id');
           
           if (editBillId) {
             console.log('Loading bill for editing:', editBillId);
+            
+            // Get the database user ID from LINE user ID
+            const { data: userData, error: userError } = await supabase
+              .from('users')
+              .select('id')
+              .eq('line_user_id', profile.userId)
+              .maybeSingle();
+
+            if (userError || !userData) {
+              console.error('Error getting user ID:', userError);
+              toast.error('Failed to verify user');
+              return;
+            }
+
+            // First, verify that the current user owns this bill
+            const { data: sessionData, error: sessionError } = await supabase
+              .from('bill_sessions')
+              .select('id')
+              .eq('user_id', userData.id)
+              .eq('bill_id', editBillId)
+              .maybeSingle();
+
+            if (sessionError) {
+              console.error('Error checking bill ownership:', sessionError);
+              toast.error('Failed to verify bill ownership');
+              return;
+            }
+
+            if (!sessionData) {
+              console.error('User does not own this bill');
+              toast.error('You do not have permission to edit this bill');
+              return;
+            }
+
             setCurrentBillId(editBillId);
             setIsSaveEnabled(true);
             
-            // Load the bill data for editing
+            // Load the bill data
             try {
-              const response = await fetch(`/kraijai/api/share?id=${editBillId}`);
+              const response = await fetch(`/kraijai/api/share?id=${editBillId}`, {
+                headers: {
+                  'Authorization': `Bearer ${profile.userId}`
+                }
+              });
               if (response.ok) {
                 const data = await response.json();
                 if (data && data.people && data.orders) {
@@ -218,54 +282,50 @@ export default function App() {
                   // Set empty state based on loaded data
                   setIsCurrentBillEmpty(isBillEmpty(data.people || [], data.orders || []));
                 }
-              } else {
-                console.error('Failed to load bill data for editing');
-                toast.error('Failed to load bill data for editing');
               }
             } catch (error) {
-              console.error('Error loading bill data for editing:', error);
-              toast.error('Failed to load bill data for editing');
+              console.error('Error loading bill data:', error);
+              toast.error('Failed to load saved bill data');
             }
           } else {
-            // Load existing bill session (original logic)
-            const loadedBillId = await loadBillId(profile.userId);
-            if (loadedBillId) {
-              console.log('Found existing bill session:', loadedBillId);
-              await setBillId(profile.userId, loadedBillId);
-              setCurrentBillId(loadedBillId);
-              setIsSaveEnabled(true);
-              
-              // Load the bill data
-              try {
-                const response = await fetch(`/kraijai/api/share?id=${loadedBillId}`);
-                if (response.ok) {
-                  const data = await response.json();
-                  if (data && data.people && data.orders) {
-                    setPeople(data.people || []);
-                    setOrders(data.orders || []);
-                    setPaymentInfo(data.payment_info || {
-                      accountName: '',
-                      promptpay: '',
-                      fullName: '',
-                      bankName: '',
-                    });
-                    // Set empty state based on loaded data
-                    setIsCurrentBillEmpty(isBillEmpty(data.people || [], data.orders || []));
-                  }
-                }
-              } catch (error) {
-                console.error('Error loading bill data:', error);
-                toast.error('Failed to load saved bill data');
-              }
-            } else {
-              console.log('No bill ID found, checking for existing empty bills...');
-              
-              // Check if there's an existing empty bill
+            console.log('No bill ID found, checking for existing empty bills...');
+            
+            // Get the database user ID from LINE user ID
+            const { data: userData, error: userError } = await supabase
+              .from('users')
+              .select('id')
+              .eq('line_user_id', profile.userId)
+              .maybeSingle();
+
+            if (userError || !userData) {
+              console.error('Error getting user ID:', userError);
+              toast.error('Failed to verify user');
+              return;
+            }
+
+            // Get the user's bill sessions first
+            const { data: userSessions, error: sessionError } = await supabase
+              .from('bill_sessions')
+              .select('bill_id')
+              .eq('user_id', userData.id);
+
+            if (sessionError) {
+              console.error('Error fetching user sessions:', sessionError);
+              toast.error('Failed to check for existing bills');
+              return;
+            }
+
+            const userBillIds = userSessions?.map(session => session.bill_id) || [];
+
+            // Check if there's an existing empty bill for this user
+            let existingEmptyBill = null;
+            if (userBillIds.length > 0) {
               const { data: existingEmptyBills, error: fetchError } = await supabase
                 .from('shared_bills')
                 .select('id')
                 .eq('people', '[]')
                 .eq('orders', '[]')
+                .in('id', userBillIds)
                 .order('created_at', { ascending: false })
                 .limit(1);
 
@@ -275,61 +335,93 @@ export default function App() {
                 return;
               }
 
-              console.log('Found existing empty bills during init:', existingEmptyBills?.length || 0);
+              existingEmptyBill = existingEmptyBills?.[0] || null;
+            }
 
-              let billToUse = null;
+            console.log('Found existing empty bills for user during init:', existingEmptyBill ? 1 : 0);
 
-              // If we found an existing empty bill, use it
-              if (existingEmptyBills && existingEmptyBills.length > 0) {
-                billToUse = existingEmptyBills[0];
-                console.log('Found existing empty bill, reusing:', billToUse.id);
-              } else {
-                // Create a new bill in shared_bills
-                const { data: newBill, error: createError } = await supabase
-                  .from('shared_bills')
-                  .insert({
-                    people: [],
-                    orders: [],
-                    payment_info: {
-                      accountName: '',
-                      promptpay: '',
-                      fullName: '',
-                      bankName: '',
-                    },
-                    expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-                    updated_at: new Date().toISOString()
-                  })
-                  .select()
-                  .single();
+            let billToUse = null;
 
-                if (createError) {
-                  console.error('Error creating new bill:', createError);
-                  toast.error('Failed to create new bill');
-                  return;
-                }
+            // If we found an existing empty bill for this user, use it
+            if (existingEmptyBill) {
+              billToUse = existingEmptyBill;
+              console.log('Found existing empty bill for user, reusing:', billToUse.id);
+            } else {
+              // Create a new bill in shared_bills
+              console.log('Creating new bill in shared_bills...');
+              const { data: newBill, error: createError } = await supabase
+                .from('shared_bills')
+                .insert({
+                  people: [],
+                  orders: [],
+                  payment_info: {
+                    accountName: '',
+                    promptpay: '',
+                    fullName: '',
+                    bankName: '',
+                  },
+                  expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+                  updated_at: new Date().toISOString()
+                })
+                .select()
+                .single();
 
-                billToUse = newBill;
-                console.log('Created new bill:', billToUse.id);
+              if (createError) {
+                console.error('Error creating new bill:', createError);
+                toast.error('Failed to create new bill');
+                return;
               }
 
-              // Create bill session
-              if (billToUse) {
+              billToUse = newBill;
+              console.log('Created new bill:', billToUse.id);
+            }
+
+            // Create bill session - only if we don't already have an active session for this bill
+            if (billToUse) {
+              // Check if we already have an active session for this bill
+              const { data: existingSession, error: sessionCheckError } = await supabase
+                .from('bill_sessions')
+                .select('id')
+                .eq('user_id', userData.id)
+                .eq('bill_id', billToUse.id)
+                .eq('is_active', true)
+                .maybeSingle();
+
+              if (sessionCheckError) {
+                console.error('Error checking existing session:', sessionCheckError);
+              } else if (!existingSession) {
+                // Only create session if one doesn't exist
+                console.log('Creating new bill session...');
                 setCurrentBillId(billToUse.id);
                 setIsSaveEnabled(true);
                 setIsCurrentBillEmpty(true);
-                await setBillId(profile.userId, billToUse.id);
+                if (!setBillIdCalledRef.current) {
+                  await setBillId(profile.userId, billToUse.id);
+                  setBillIdCalledRef.current = true;
+                }
+              } else {
+                // Session already exists, just set the current bill ID
+                console.log('Bill session already exists, reusing...');
+                setCurrentBillId(billToUse.id);
+                setIsSaveEnabled(true);
+                setIsCurrentBillEmpty(true);
               }
             }
           }
         }
+        console.log('App initialization completed successfully');
         setLiffReady(true);
         setIsInitialized(true);
+        initInProgressRef.current = false;
+        setBillIdCalledRef.current = false;
       } catch (err) {
         console.error('LIFF init error:', err);
+        initInProgressRef.current = false;
+        setBillIdCalledRef.current = false;
       }
     };
     init();
-  }, [isInitialized, setUser, setBillId, searchParams]);
+  }, [setUser, setBillId, searchParams]);
 
   // Keep the update effect for saving changes
   useEffect(() => {
@@ -814,79 +906,133 @@ export default function App() {
 
   // Add handler for creating new bill
   const handleCreateNewBill = async () => {
-    if (!user?.userId) return;
+    if (!user?.userId || isCreatingNewBill) return;
     
     try {
+      setIsCreatingNewBill(true);
+      
+      // Clean up any existing duplicate sessions for this user first
+      await cleanupDuplicateSessionsForUser(user.userId);
+      
       // Clean up orphaned empty bills first
       await cleanupOrphanedEmptyBills();
       
-      // First, check if there's an existing empty bill for this user
-      const { data: existingEmptyBills, error: fetchError } = await supabase
-        .from('shared_bills')
+      // Get the database user ID from LINE user ID
+      const { data: userData, error: userError } = await supabase
+        .from('users')
         .select('id')
-        .eq('people', '[]')
-        .eq('orders', '[]')
-        .order('created_at', { ascending: false })
-        .limit(1);
+        .eq('line_user_id', user.userId)
+        .maybeSingle();
 
-      if (fetchError) {
-        console.error('Error checking for existing empty bills:', fetchError);
+      if (userError || !userData) {
+        console.error('Error getting user ID:', userError);
+        toast.error('Failed to verify user');
+        return;
+      }
+
+      // First, check if there's an existing empty bill for this user
+      // Get the user's bill sessions first
+      const { data: userSessions, error: sessionError } = await supabase
+        .from('bill_sessions')
+        .select('bill_id')
+        .eq('user_id', userData.id);
+
+      if (sessionError) {
+        console.error('Error fetching user sessions:', sessionError);
         toast.error('Failed to check for existing bills');
         return;
       }
 
-      console.log('Found existing empty bills:', existingEmptyBills?.length || 0);
+      const userBillIds = userSessions?.map(session => session.bill_id) || [];
 
-      // If we found an existing empty bill, reuse it
-      if (existingEmptyBills && existingEmptyBills.length > 0) {
-        const existingBillId = existingEmptyBills[0].id;
-        console.log('Found existing empty bill, reusing:', existingBillId);
+      // Now check for empty bills that belong to this user
+      let existingEmptyBill = null;
+      if (userBillIds.length > 0) {
+        const { data: existingEmptyBills, error: fetchError } = await supabase
+          .from('shared_bills')
+          .select('id')
+          .eq('people', '[]')
+          .eq('orders', '[]')
+          .in('id', userBillIds)
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (fetchError) {
+          console.error('Error checking for existing empty bills:', fetchError);
+          toast.error('Failed to check for existing bills');
+          return;
+        }
+
+        existingEmptyBill = existingEmptyBills?.[0] || null;
+      }
+
+      console.log('Found existing empty bills for user:', existingEmptyBill ? 1 : 0);
+
+      // If we found an existing empty bill for this user, reuse it
+      if (existingEmptyBill) {
+        const existingBillId = existingEmptyBill.id;
+        console.log('Found existing empty bill for user, reusing:', existingBillId);
         
-        try {
-          // Set the existing bill as current
+        // Check if we already have an active session for this bill
+        const { data: existingSession, error: sessionCheckError } = await supabase
+          .from('bill_sessions')
+          .select('id')
+          .eq('user_id', userData.id)
+          .eq('bill_id', existingBillId)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        if (sessionCheckError) {
+          console.error('Error checking existing session:', sessionCheckError);
+        } else if (!existingSession) {
+          // Only create session if one doesn't exist
           setCurrentBillId(existingBillId);
           setIsSaveEnabled(true);
           setIsCurrentBillEmpty(true);
-          await setBillId(user.userId, existingBillId);
-          
-          // Reset all state to fresh bill
-          setPeople([]);
-          setOrders([]);
-          setNewName('');
-          setNewPromptpay('');
-          setNewOrder('');
-          setNewOrderValue('');
-          setSelectedPeople([]);
-          setSelectedPayer('');
-          setPaymentInfo({
-            accountName: '',
-            promptpay: '',
-            fullName: '',
-            bankName: '',
-          });
-          setNameError('');
-          setEditingOrder(null);
-          setEditingPerson(null);
-          setEditOrderName('');
-          setEditOrderValue('');
-          setEditSelectedPeople([]);
-          setEditSelectedPayer('');
-          setEditNameError('');
-          setEditPersonName('');
-          setEditPersonPromptpay('');
-          setEditPersonNameError('');
-          
-          toast.success('New bill session started!');
-          return;
-        } catch (error) {
-          console.error('Error reusing existing empty bill:', error);
-          toast.error('Failed to reuse existing bill, creating new one...');
-          // Continue to create a new bill if reusing fails
+          if (!setBillIdCalledRef.current) {
+            await setBillId(user.userId, existingBillId);
+            setBillIdCalledRef.current = true;
+          }
+        } else {
+          // Session already exists, just set the current bill ID
+          setCurrentBillId(existingBillId);
+          setIsSaveEnabled(true);
+          setIsCurrentBillEmpty(true);
         }
+        
+        // Reset all state to fresh bill
+        setPeople([]);
+        setOrders([]);
+        setNewName('');
+        setNewPromptpay('');
+        setNewOrder('');
+        setNewOrderValue('');
+        setSelectedPeople([]);
+        setSelectedPayer('');
+        setPaymentInfo({
+          accountName: '',
+          promptpay: '',
+          fullName: '',
+          bankName: '',
+        });
+        setNameError('');
+        setEditingOrder(null);
+        setEditingPerson(null);
+        setEditOrderName('');
+        setEditOrderValue('');
+        setEditSelectedPeople([]);
+        setEditSelectedPayer('');
+        setEditNameError('');
+        setEditPersonName('');
+        setEditPersonPromptpay('');
+        setEditPersonNameError('');
+        
+        toast.success('New bill session started!');
+        return;
       }
 
-      // If no existing empty bill found, create a new one
-      console.log('No existing empty bill found, creating new bill...');
+      // If no existing empty bill found for this user, create a new one
+      console.log('No existing empty bill found for user, creating new bill...');
       const { data: newBill, error: createError } = await supabase
         .from('shared_bills')
         .insert({
@@ -937,18 +1083,44 @@ export default function App() {
       setEditPersonPromptpay('');
       setEditPersonNameError('');
 
-      // Set new bill ID and enable save
+      // Set new bill ID and enable save - only create session if one doesn't exist
       if (newBill) {
         console.log('Created new bill:', newBill.id);
-        setCurrentBillId(newBill.id);
-        setIsSaveEnabled(true);
-        setIsCurrentBillEmpty(true);
-        await setBillId(user.userId, newBill.id);
+        
+        // Check if we already have an active session for this bill
+        const { data: existingSession, error: sessionCheckError } = await supabase
+          .from('bill_sessions')
+          .select('id')
+          .eq('user_id', userData.id)
+          .eq('bill_id', newBill.id)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        if (sessionCheckError) {
+          console.error('Error checking existing session:', sessionCheckError);
+        } else if (!existingSession) {
+          // Only create session if one doesn't exist
+          setCurrentBillId(newBill.id);
+          setIsSaveEnabled(true);
+          setIsCurrentBillEmpty(true);
+          if (!setBillIdCalledRef.current) {
+            await setBillId(user.userId, newBill.id);
+            setBillIdCalledRef.current = true;
+          }
+        } else {
+          // Session already exists, just set the current bill ID
+          setCurrentBillId(newBill.id);
+          setIsSaveEnabled(true);
+          setIsCurrentBillEmpty(true);
+        }
+        
         toast.success('New bill created successfully!');
       }
     } catch (error) {
       console.error('Error creating new bill:', error);
       toast.error('Failed to create new bill');
+    } finally {
+      setIsCreatingNewBill(false);
     }
   };
 
@@ -959,6 +1131,9 @@ export default function App() {
     try {
       const response = await fetch(`/kraijai/api/delete?id=${currentBillId}`, {
         method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${user.userId}`
+        }
       });
 
       if (!response.ok) {
@@ -1358,12 +1533,22 @@ export default function App() {
           <div className="flex justify-end gap-2 items-center">
             <button
               onClick={handleCreateNewBill}
-              className="bg-green-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center gap-2"
+              disabled={isCreatingNewBill}
+              className="bg-green-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clipRule="evenodd" />
-              </svg>
-              Create New Bill
+              {isCreatingNewBill ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M10 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clipRule="evenodd" />
+                  </svg>
+                  Create New Bill
+                </>
+              )}
             </button>
             {currentBillId && (
               <button

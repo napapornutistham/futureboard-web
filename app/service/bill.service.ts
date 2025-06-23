@@ -23,33 +23,73 @@ export async function saveBillId(lineUserId: string, billId: string) {
   
   console.log('saveBillId', userId, billId);
   
+  // First, check if we already have an active session for this user and bill
+  const { data: existingSession, error: checkError } = await supabase
+    .from('bill_sessions')
+    .select('id, is_active')
+    .eq('user_id', userId)
+    .eq('bill_id', billId)
+    .maybeSingle();
+
+  if (checkError) {
+    console.error('Error checking existing session:', checkError);
+    return null;
+  }
+
+  // If we already have an active session for this bill, don't create a duplicate
+  if (existingSession && existingSession.is_active) {
+    console.log(`Session already exists and is active for user ${userId} and bill ${billId}`);
+    return { success: true };
+  }
+
+  // If we have an inactive session for this bill, just activate it
+  if (existingSession && !existingSession.is_active) {
+    console.log(`Activating existing session for user ${userId} and bill ${billId}`);
+    
+    // Deactivate all other sessions for this user first
+    await supabase
+      .from('bill_sessions')
+      .update({ is_active: false })
+      .eq('user_id', userId);
+    
+    // Activate this session
+    const { error: updateError } = await supabase
+      .from('bill_sessions')
+      .update({ is_active: true })
+      .eq('id', existingSession.id);
+    
+    if (updateError) {
+      console.error('Error activating session:', updateError);
+      return null;
+    }
+    
+    return { success: true };
+  }
+
+  // If no session exists for this bill, create a new one
+  console.log(`Creating new session for user ${userId} and bill ${billId}`);
+  
   // First, deactivate all existing sessions for this user
   await supabase
     .from('bill_sessions')
     .update({ is_active: false })
     .eq('user_id', userId);
   
-  // Use UPSERT to handle unique constraint - insert if not exists, update if exists
-  const { error: upsertError } = await supabase
+  // Create new session
+  const { error: insertError } = await supabase
     .from('bill_sessions')
-    .upsert(
-      { 
-        user_id: userId, 
-        bill_id: billId,
-        is_active: true 
-      },
-      { 
-        onConflict: 'user_id,bill_id',
-        ignoreDuplicates: false
-      }
-    );
+    .insert({
+      user_id: userId, 
+      bill_id: billId,
+      is_active: true 
+    });
   
-  if (upsertError) {
-    console.error('Error upserting bill session:', upsertError);
+  if (insertError) {
+    console.error('Error creating bill session:', insertError);
     return null;
   }
   
-  console.log(`Upserted session for user ${userId} and bill ${billId}`);
+  console.log(`Created new session for user ${userId} and bill ${billId}`);
   return { success: true };
 }
 
