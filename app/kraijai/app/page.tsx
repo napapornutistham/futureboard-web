@@ -1317,7 +1317,7 @@ export default function App() {
         </div>
 
         <div className={`mb-6 space-y-4 ${activeTab === 'orders' ? 'block' : 'hidden'}`} id="bill-order-form">
-          <div className="space-y-4 bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+          <div className="space-y-4 bg-white/80 dark:bg-[#FBFFE9] p-4 sm:p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4">
               <input
                 type="text"
@@ -1335,13 +1335,13 @@ export default function App() {
               />
             </div>
 
-            <div className="border-2 border-black dark:border-white p-4 rounded-lg bg-white/50 dark:bg-gray-700">
-              <div className="flex justify-between items-center mb-3">
-                <p className="font-bold dark:text-white">Select people to split with:</p>
+            <div className="border-2 border-black dark:border-white p-3 sm:p-4 rounded-lg bg-white/50 dark:bg-gray-700">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-3">
+                <p className="font-bold dark:text-white text-sm sm:text-base">Select people to split with:</p>
                 <button
                   onClick={handleToggleAllPeople}
-                  className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out bg-white/80 dark:bg-[#FBFFE9] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]"
-                  title={selectedPeople.length === people.length ? "All" : "All"}
+                  className="flex items-center justify-center gap-2 px-3 py-2 text-sm rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out bg-white/80 dark:bg-[#FBFFE9] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] w-fit"
+                  title={selectedPeople.length === people.length ? "Deselect All" : "Select All"}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                     {selectedPeople.length === people.length ? (
@@ -1350,7 +1350,7 @@ export default function App() {
                       <path fillRule="evenodd" d="M10 5a.75.75 0 01.75.75v3.5h3.5a.75.75 0 010 1.5h-3.5v3.5a.75.75 0 01-1.5 0v-3.5h-3.5a.75.75 0 010-1.5h3.5v-3.5A.75.75 0 0110 5z" clipRule="evenodd" />
                     )}
                   </svg>
-                  {selectedPeople.length === people.length ? "All" : "All"}
+                  {selectedPeople.length === people.length ? "Deselect All" : "Select All"}
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1358,7 +1358,7 @@ export default function App() {
                   <button
                     key={index}
                     onClick={() => togglePersonSelection(person.name)}
-                    className={`px-4 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
+                    className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm ${
                       selectedPeople.includes(person.name)
                         ? 'bg-[#829aff] text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
                         : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
@@ -1370,14 +1370,14 @@ export default function App() {
               </div>
             </div>
 
-            <div className="border-2 border-black dark:border-white p-4 rounded-lg bg-white/50 dark:bg-gray-700">
-              <p className="font-bold mb-3 dark:text-white">Who paid for this order?</p>
+            <div className="border-2 border-black dark:border-white p-3 sm:p-4 rounded-lg bg-white/50 dark:bg-gray-700">
+              <p className="font-bold mb-3 dark:text-white text-sm sm:text-base">Who paid for this order?</p>
               <div className="flex flex-wrap gap-2">
                 {people.map((person, index) => (
                   <button
                     key={index}
                     onClick={() => setSelectedPayer(person.name)}
-                    className={`px-4 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
+                    className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm ${
                       selectedPayer === person.name
                         ? 'bg-green-500 text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
                         : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
@@ -1400,25 +1400,25 @@ export default function App() {
 
           <div className="space-y-4 mt-6">
             {orders.map((order, index) => (
-              <div key={index} className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
-                <div className="flex justify-between items-start mb-3">
-                  <div>
-                    <h3 className="font-bold text-xl">{order.name}</h3>
+              <div key={index} className="bg-white/80 dark:bg-[#FBFFE9] p-4 sm:p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-3">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-lg sm:text-xl break-words">{order.name}</h3>
                     <p className="text-sm">Amount: {formatNumber(order.value)} THB</p>
                     <p className="text-sm">Per Person: {formatNumber(order.value / order.selectedPeople.length)} THB</p>
                     <p className="text-sm">Paid by: {order.payer}</p>
-                    <p className="text-sm">Split between: {order.selectedPeople.join(', ')}</p>
+                    <p className="text-sm break-words">Split between: {order.selectedPeople.join(', ')}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-shrink-0">
                     <button
                       onClick={() => handleEditOrder(index)}
-                      className="bg-[#829aff] text-white px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out"
+                      className="bg-[#829aff] text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleRemoveOrder(index)}
-                      className="bg-red-500 text-white px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out"
+                      className="bg-red-500 text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
                     >
                       Remove
                     </button>
@@ -1429,16 +1429,16 @@ export default function App() {
           </div>
 
           {orders.length > 0 && (
-            <div className="mt-6 p-6 bg-white/80 dark:bg-[#FBFFE9] border-2 border-black dark:border-black rounded-lg shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="font-bold text-2xl">Summary</h2>
-                <div className="flex gap-2">
+            <div className="mt-6 p-4 sm:p-6 bg-white/80 dark:bg-[#FBFFE9] border-2 border-black dark:border-black rounded-lg shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
+                <h2 className="font-bold text-xl sm:text-2xl">Summary</h2>
+                <div className="flex flex-wrap gap-2">
                   <button
                     onClick={handleCopyLink}
-                    className="bg-[#829aff] text-white px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out relative"
+                    className="bg-[#829aff] text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out relative text-sm"
                     title="Copy share link"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 20 20" fill="currentColor">
                       <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
                       <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
                     </svg>
@@ -1450,22 +1450,22 @@ export default function App() {
                   </button>
                   <button
                     onClick={handleShare}
-                    className="bg-green-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+                    className="bg-green-500 text-white px-3 sm:px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
                   >
                     Review Bill
                   </button>
                   <button
                     onClick={handleSubmitBill}
-                    className="bg-orange-500 text-white px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+                    className="bg-orange-500 text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
                     title="Share Bill"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 20 20" fill="currentColor">
                       <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
                     </svg>
                   </button>
                 </div>
               </div>
-              <p className="font-bold text-lg border-b-2 border-black pb-3 flex justify-between">
+              <p className="font-bold text-base sm:text-lg border-b-2 border-black pb-3 flex flex-col sm:flex-row sm:justify-between gap-2">
                 <span>Total Orders:</span>
                 <span>{formatNumber(orders.reduce((sum, order) => sum + order.value, 0))} THB</span>
               </p>
@@ -1473,9 +1473,9 @@ export default function App() {
                 {people.map((person) => {
                   const { paid, owes, balance } = calculatePersonBalance(person.name);
                   return (
-                    <div key={person.name} className="font-mono flex justify-between items-center border-b border-black py-3">
-                      <span>{person.name}</span>
-                      <div className="text-right">
+                    <div key={person.name} className="font-mono flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-black py-3 gap-2">
+                      <span className="break-words">{person.name}</span>
+                      <div className="text-right text-sm sm:text-base">
                         <div>Paid: {formatNumber(paid)} THB</div>
                         <div>Owes: {formatNumber(owes)} THB</div>
                         <div className={balance >= 0 ? 'text-green-900 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
@@ -1489,7 +1489,7 @@ export default function App() {
 
               {/* Add Payment Instructions section */}
               <div className="mt-6">
-                <h3 className="font-bold text-lg mb-3">Payment Instructions</h3>
+                <h3 className="font-bold text-base sm:text-lg mb-3">Payment Instructions</h3>
                 {(() => {
                   const paymentDetails = calculatePaymentDetails(people);
                   if (paymentDetails.length === 0) {
@@ -1499,10 +1499,10 @@ export default function App() {
                     <div className="space-y-2">
                       {paymentDetails.map((payment, index) => (
                         <div key={index} className="bg-white/80 dark:bg-[#FBFFE9] p-3 rounded-md border-2 border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
-                          <p className="font-bold">
+                          <p className="font-bold break-words">
                             {payment.from} should pay {payment.to}
                           </p>
-                          <p className="text-lg">
+                          <p className="text-base sm:text-lg">
                             Amount: {formatNumber(payment.amount)} THB
                           </p>
                         </div>
@@ -1514,11 +1514,11 @@ export default function App() {
             </div>
           )}
 
-          <div className="bg-yellow-100/80 dark:bg-yellow-900/80 p-6 rounded-lg border-2 border-black dark:border-white dark:text-white">
+          <div className="bg-yellow-100/80 dark:bg-yellow-900/80 p-4 sm:p-6 rounded-lg border-2 border-black dark:border-white dark:text-white">
             <h3 className="font-bold mb-3">📝 How to use:</h3>
             <ol className="list-decimal list-inside space-y-2 text-sm">
               <li>Enter the order name and total amount</li>
-              <li>Select who&apos;s splitting this order (use &quot;All&quot; button to select everyone)</li>
+              <li>Select who&apos;s splitting this order (use &quot;Select All&quot; button to select everyone)</li>
               <li>Choose who paid for this specific order</li>
               <li>The amount will be split equally between selected people</li>
               <li>Click &quot;Edit&quot; to modify order details, split selection, or payer</li>
@@ -1530,15 +1530,15 @@ export default function App() {
         </div>
 
         <div className="flex flex-col gap-4 mb-6">
-          <div className="flex justify-end gap-2 items-center">
+          <div className="flex flex-col sm:flex-row sm:justify-end gap-2 items-stretch sm:items-center">
             <button
               onClick={handleCreateNewBill}
               disabled={isCreatingNewBill}
-              className="bg-green-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-green-500 text-white px-4 sm:px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
             >
               {isCreatingNewBill ? (
                 <>
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white"></div>
                   Creating...
                 </>
               ) : (
@@ -1550,9 +1550,9 @@ export default function App() {
             {currentBillId && (
               <button
                 onClick={() => setShowDeleteConfirmModal(true)}
-                className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center gap-2"
+                className="bg-red-500 text-white px-4 sm:px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center justify-center gap-2 text-sm sm:text-base"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
                 </svg>
                 Delete Bill

@@ -21,7 +21,7 @@ const Navbar = ({ activeSection, onSectionClick }: NavbarProps) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const sections = ['how-we-work', 'our-projects', 'team']
+  const sections = ['how-we-work', 'our-projects', 'blog', 'team']
 
   return (
     <nav className={`fixed top-0 w-full bg-[#e6ff75]/90 backdrop-blur-sm z-50 py-4 border-gray-200 transition-all duration-300 ${

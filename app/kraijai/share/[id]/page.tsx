@@ -6,7 +6,7 @@ import { toast } from 'react-hot-toast';
 import Link from 'next/link';
 import { useBillStore } from '@/app/store/bill.store';
 import { useUserStore } from '@/app/store/user.store';
-import { initLiff, isLoggedIn, login, getProfile } from '@/app/service/liff.service';
+import { initLiff, isLoggedIn, login, getProfile, sendMessage } from '@/app/service/liff.service';
 import { updateOrCreateUser } from '@/app/service/user.service';
 
 const BASE_URL = process.env.NODE_ENV === 'development' ? '/kraijai' : '';
@@ -37,6 +37,7 @@ interface ShareData {
   };
   totalAmount: number;
   timestamp: number;
+  updated_at: string;
 }
 
 interface PaymentDetail {
@@ -135,6 +136,74 @@ export default function SharedBill() {
     navigator.clipboard.writeText(promptpay);
     setCopiedPromptpay(promptpay);
     setTimeout(() => setCopiedPromptpay(null), 2000);
+  };
+
+  const handleShareBill = async () => {
+    if (!shareData) {
+      toast.error('No bill data available to share');
+      return;
+    }
+
+    try {
+      // Calculate bill summary
+      const totalAmount = calculateTotalAmount(shareData.orders);
+      const peopleWithCalculatedValues = shareData.people.map((person: Person) => {
+        const calculations = calculatePersonalSummary(person.name, shareData.orders);
+        return {
+          name: person.name,
+          paid: calculations.paid,
+          owes: calculations.owes,
+          balance: calculations.balance
+        };
+      });
+
+      const paymentDetails = calculatePaymentDetails(peopleWithCalculatedValues);
+
+      // Create message content
+      let messageText = `🍽️ Bill Summary\n\n`;
+      messageText += `Total Amount: ${formatNumber(totalAmount)} THB\n`;
+      messageText += `Number of Orders: ${shareData.orders.length}\n`;
+      messageText += `Number of People: ${shareData.people.length}\n\n`;
+
+      messageText += `📋 Orders:\n`;
+      shareData.orders.forEach((order: Order, index: number) => {
+        messageText += `${index + 1}. ${order.name} - ${formatNumber(order.value)} THB\n`;
+        messageText += `   Split between: ${order.selectedPeople.join(', ')}\n`;
+        messageText += `   Paid by: ${order.payer}\n\n`;
+      });
+
+      messageText += `💰 Individual Balances:\n`;
+      peopleWithCalculatedValues.forEach(person => {
+        messageText += `${person.name}:\n`;
+        messageText += `  Paid: ${formatNumber(person.paid)} THB\n`;
+        messageText += `  Owes: ${formatNumber(person.owes)} THB\n`;
+        messageText += `  Balance: ${formatNumber(person.balance)} THB\n\n`;
+      });
+
+      if (paymentDetails.length > 0) {
+        messageText += `💸 Payment Instructions:\n`;
+        paymentDetails.forEach((payment, index) => {
+          messageText += `${index + 1}. ${payment.from} → ${payment.to}: ${formatNumber(payment.amount)} THB\n`;
+        });
+      } else {
+        messageText += `✅ All payments are settled!\n`;
+      }
+
+      messageText += `\n📱 View full bill: ${window.location.origin}/kraijai/share/${params.id}`;
+
+      // Send message through LIFF
+      await sendMessage([
+        {
+          type: 'text',
+          text: messageText
+        }
+      ]);
+
+      toast.success('Bill shared successfully! Check your LINE chat.');
+    } catch (error) {
+      console.error('Error sharing bill:', error);
+      toast.error('Failed to share bill. Please try again.');
+    }
   };
 
   const handleDeleteBill = async () => {
@@ -446,39 +515,68 @@ export default function SharedBill() {
       </div>
 
       <div className="mt-4 text-sm text-center text-gray-500 dark:text-gray-400">
-        Generated on: {new Date(shareData.timestamp).toISOString().replace('T', ' ').slice(0, 19)}
+        Generated on: {new Date(shareData.updated_at).toISOString().replace('T', ' ').slice(0, 19)}
       </div>
 
-      <div className="mt-6 text-center space-y-4 md:space-y-0 md:space-x-4">
-        <div className="flex flex-col md:flex-row gap-4 justify-center items-center">
+      {/* Action Buttons */}
+      <div className="mt-6">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5 max-w-2xl mx-auto">
           <button
             onClick={() => router.back()}
-            className="inline-block bg-gray-500 text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+            className="bg-gray-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+            title="Go Back"
           >
-            ← Back
+            <span className="hidden sm:inline">Back</span>
+            <span className="sm:hidden">←</span>
           </button>
           
           {mounted && isOwner && (
             <>
               <Link 
                 href={`${BASE_URL}/?id=${params.id}`}
-                className="inline-block bg-green-500 text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+                className="bg-green-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                title="Edit Bill"
               >
-                Edit
+                <span className="hidden sm:inline">Edit</span>
+                <span className="sm:hidden">✏️</span>
               </Link>
               <button
-                onClick={() => setShowDeleteConfirmModal(true)}
-                className="inline-block bg-red-500 text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+                onClick={handleShareBill}
+                className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                title="Share Bill"
               >
-                Delete
+                <span className="hidden sm:inline">Share</span>
+                <span className="sm:hidden">📤</span>
+              </button>
+              <button
+                onClick={() => setShowDeleteConfirmModal(true)}
+                className="bg-red-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                title="Delete Bill"
+              >
+                <span className="hidden sm:inline">Delete</span>
+                <span className="sm:hidden">🗑️</span>
               </button>
             </>
           )}
+          
+          {(!mounted || !isOwner) && (
+            <button
+              onClick={handleShareBill}
+              className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+              title="Share Bill"
+            >
+              <span className="hidden sm:inline">Share</span>
+              <span className="sm:hidden">📤</span>
+            </button>
+          )}
+          
           <Link 
             href="/" 
-            className="inline-block bg-[#829aff] text-white px-4 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
+            className="bg-[#829aff] text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+            title="Create New Bill"
           >
-            Create New
+            <span className="hidden sm:inline">New</span>
+            <span className="sm:hidden">➕</span>
           </Link>
         </div>
       </div>

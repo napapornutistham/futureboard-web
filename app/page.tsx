@@ -9,6 +9,7 @@ import AboutUs from './components/AboutUs';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import GoToTop from './components/GoToTop';
+import Blog from './components/Blog';
 
 export default function Home() {
   const [activeSection, setActiveSection] = useState('company');
@@ -30,6 +31,7 @@ export default function Home() {
         <HowWeWork />
         <OurProject />
         <AboutUs />
+        <Blog />
         <Contact />
       </main>
 

@@ -182,6 +182,16 @@ export default function KraiJaiList() {
     router.push(`/kraijai/app?id=${billId}`);
   };
 
+  const handleShareBill = (billId: string) => {
+    // Copy the share URL to clipboard
+    const shareUrl = `${window.location.origin}/kraijai/share/${billId}`;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      toast.success('Share link copied to clipboard!');
+    }).catch(() => {
+      toast.error('Failed to copy share link');
+    });
+  };
+
   const handleDeleteBill = async (billId: string) => {
     if (isDeleting) return; // Prevent duplicate calls
     
@@ -346,24 +356,38 @@ export default function KraiJaiList() {
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex space-x-2">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       <button
                         onClick={() => handleOpenBill(bill.bill_id)}
-                        className="flex-1 bg-[#829aff] text-white px-3 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono"
+                        className="bg-[#829aff] text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="View Bill"
                       >
-                        View
+                        <span className="hidden sm:inline">View</span>
+                        <span className="sm:hidden">👁️</span>
                       </button>
                       <button
                         onClick={() => handleEditBill(bill.bill_id)}
-                        className="flex-1 bg-green-500 text-white px-3 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono"
+                        className="bg-green-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="Edit Bill"
                       >
-                        Edit
+                        <span className="hidden sm:inline">Edit</span>
+                        <span className="sm:hidden">✏️</span>
+                      </button>
+                      <button
+                        onClick={() => handleShareBill(bill.bill_id)}
+                        className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="Share Bill"
+                      >
+                        <span className="hidden sm:inline">Share</span>
+                        <span className="sm:hidden">📤</span>
                       </button>
                       <button
                         onClick={() => confirmDeleteBill(bill.bill_id)}
-                        className="flex-1 bg-red-500 text-white px-3 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono"
+                        className="bg-red-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="Delete Bill"
                       >
-                        Delete
+                        <span className="hidden sm:inline">Delete</span>
+                        <span className="sm:hidden">🗑️</span>
                       </button>
                     </div>
                   </>
@@ -375,12 +399,38 @@ export default function KraiJaiList() {
                     <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
                       Bill data not available
                     </p>
-                    <div className="flex space-x-2">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       <button
                         onClick={() => handleOpenBill(bill.bill_id)}
-                        className="flex-1 bg-[#829aff] text-white px-3 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono"
+                        className="bg-[#829aff] text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="View Bill"
                       >
-                        Try View
+                        <span className="hidden sm:inline">View</span>
+                        <span className="sm:hidden">👁️</span>
+                      </button>
+                      <button
+                        onClick={() => handleEditBill(bill.bill_id)}
+                        className="bg-green-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="Edit Bill"
+                      >
+                        <span className="hidden sm:inline">Edit</span>
+                        <span className="sm:hidden">✏️</span>
+                      </button>
+                      <button
+                        onClick={() => handleShareBill(bill.bill_id)}
+                        className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="Share Bill"
+                      >
+                        <span className="hidden sm:inline">Share</span>
+                        <span className="sm:hidden">📤</span>
+                      </button>
+                      <button
+                        onClick={() => confirmDeleteBill(bill.bill_id)}
+                        className="bg-red-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                        title="Delete Bill"
+                      >
+                        <span className="hidden sm:inline">Delete</span>
+                        <span className="sm:hidden">🗑️</span>
                       </button>
                     </div>
                   </>
