@@ -1,0 +1,308 @@
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { toast } from 'react-hot-toast';
+import { initLiff, isLoggedIn, login, getProfile } from '../../../service/liff.service';
+import { updateOrCreateUser } from '@/app/service/user.service';
+import { cleanupDuplicateSessionsForUser } from '@/app/service/bill.service';
+import { useUserStore } from '../../../store/user.store';
+import { useBillStore } from '@/app/store/bill.store';
+import { 
+  cleanupOrphanedEmptyBills, 
+  getDatabaseUserId, 
+  verifyBillOwnership,
+  findExistingEmptyBill,
+  getUserBillSessions,
+  checkExistingSession,
+  createNewBill
+} from '../utils/databaseUtils';
+import { isBillEmpty } from '../utils/billUtils';
+import type { UserStore } from '../../../store/user.store';
+
+export const useBillInitialization = (
+  setPeople?: (people: any[]) => void,
+  setOrders?: (orders: any[]) => void,
+  setPaymentInfo?: (paymentInfo: any) => void
+) => {
+  const [liffReady, setLiffReady] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [currentBillId, setCurrentBillId] = useState<string | null>(null);
+  const [isCurrentBillEmpty, setIsCurrentBillEmpty] = useState(true);
+  const [isCreatingNewBill, setIsCreatingNewBill] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSaveEnabled, setIsSaveEnabled] = useState(false);
+
+  const searchParams = useSearchParams();
+  const setUser = useUserStore((state: UserStore) => state.setUser);
+  const user = useUserStore((state: UserStore) => state.user);
+  const { setBillId, clearBillId } = useBillStore();
+
+  // Refs to track initialization state
+  const cleanupPerformedRef = useRef(false);
+  const initInProgressRef = useRef(false);
+  const setBillIdCalledRef = useRef(false);
+
+  const initializeApp = async () => {
+    if (isInitialized || initInProgressRef.current) {
+      console.log('App already initialized or initialization in progress, skipping...');
+      return;
+    }
+    
+    initInProgressRef.current = true;
+    console.log('Starting app initialization...');
+    
+    try {
+      console.log('Initializing LIFF...');
+      await initLiff();
+      if (!isLoggedIn()) {
+        console.log('User not logged in, redirecting to login...');
+        login();
+        return;
+      }
+      
+      const profile = await getProfile();
+      if (profile) {
+        console.log('User profile loaded:', profile.userId);
+        setUser(profile);
+        
+        // Update or create user in database
+        await updateOrCreateUser(profile);
+        
+        // Clean up duplicate sessions for this user
+        await cleanupDuplicateSessionsForUser(profile.userId);
+        
+        // Clean up orphaned empty bills only once per session
+        if (!cleanupPerformedRef.current) {
+          console.log('Cleaning up orphaned empty bills...');
+          await cleanupOrphanedEmptyBills();
+          cleanupPerformedRef.current = true;
+        }
+        
+        // Check if there's an id parameter in the URL for editing
+        const editBillId = searchParams.get('id');
+        
+        if (editBillId) {
+          await handleEditBill(profile, editBillId);
+        } else {
+          await handleNewBill(profile);
+        }
+      }
+      
+      console.log('App initialization completed successfully');
+      setLiffReady(true);
+      setIsInitialized(true);
+    } catch (error) {
+      console.error('Error during app initialization:', error);
+      toast.error('Failed to initialize app');
+    } finally {
+      initInProgressRef.current = false;
+    }
+  };
+
+  const handleEditBill = async (profile: any, editBillId: string) => {
+    console.log('Loading bill for editing:', editBillId);
+    
+    try {
+      const userId = await getDatabaseUserId(profile.userId);
+      await verifyBillOwnership(userId, editBillId);
+
+      setCurrentBillId(editBillId);
+      setIsSaveEnabled(true);
+      
+      // Load the bill data
+      const response = await fetch(`/kraijai/api/share?id=${editBillId}`, {
+        headers: {
+          'Authorization': `Bearer ${profile.userId}`
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Loaded bill data:', data);
+        
+        if (data && (data.people || data.orders)) {
+          // Update the state with loaded data
+          if (setPeople) {
+            setPeople(data.people || []);
+          }
+          if (setOrders) {
+            setOrders(data.orders || []);
+          }
+          if (setPaymentInfo) {
+            setPaymentInfo(data.payment_info || {
+              accountName: '',
+              promptpay: '',
+              fullName: '',
+              bankName: '',
+            });
+          }
+          
+          // Set empty state based on loaded data
+          const isEmpty = isBillEmpty(data.people || [], data.orders || []);
+          setIsCurrentBillEmpty(isEmpty);
+          
+          console.log('Bill data loaded successfully');
+          toast.success('Bill loaded successfully!');
+        }
+      } else {
+        console.error('Failed to load bill data:', response.status);
+        toast.error('Failed to load bill data');
+      }
+    } catch (error) {
+      console.error('Error loading bill data:', error);
+      toast.error('Failed to load saved bill data');
+    }
+  };
+
+  const handleNewBill = async (profile: any) => {
+    console.log('No bill ID found, checking for existing empty bills...');
+    
+    try {
+      const userId = await getDatabaseUserId(profile.userId);
+      const userBillIds = await getUserBillSessions(userId);
+      const existingEmptyBill = await findExistingEmptyBill(userBillIds);
+
+      console.log('Found existing empty bills for user during init:', existingEmptyBill ? 1 : 0);
+
+      let billToUse = null;
+
+      if (existingEmptyBill) {
+        billToUse = existingEmptyBill;
+        console.log('Found existing empty bill for user, reusing:', billToUse.id);
+      } else {
+        console.log('Creating new bill in shared_bills...');
+        billToUse = await createNewBill();
+        console.log('Created new bill:', billToUse.id);
+      }
+
+      // Create bill session - only if we don't already have an active session for this bill
+      if (billToUse) {
+        const existingSession = await checkExistingSession(userId, billToUse.id);
+        
+        if (!existingSession) {
+          console.log('Creating new bill session...');
+          setCurrentBillId(billToUse.id);
+          setIsSaveEnabled(true);
+          setIsCurrentBillEmpty(true);
+          if (!setBillIdCalledRef.current) {
+            await setBillId(profile.userId, billToUse.id);
+            setBillIdCalledRef.current = true;
+          }
+        } else {
+          console.log('Bill session already exists, reusing...');
+          setCurrentBillId(billToUse.id);
+          setIsSaveEnabled(true);
+          setIsCurrentBillEmpty(true);
+        }
+      }
+    } catch (error) {
+      console.error('Error handling new bill:', error);
+      toast.error('Failed to initialize bill');
+    }
+  };
+
+  const handleCreateNewBill = async () => {
+    if (!user?.userId || isCreatingNewBill) return;
+    
+    try {
+      setIsCreatingNewBill(true);
+      
+      // Clean up any existing duplicate sessions for this user first
+      await cleanupDuplicateSessionsForUser(user.userId);
+      
+      // Clean up orphaned empty bills first
+      await cleanupOrphanedEmptyBills();
+      
+      const userId = await getDatabaseUserId(user.userId);
+      const userBillIds = await getUserBillSessions(userId);
+      const existingEmptyBill = await findExistingEmptyBill(userBillIds);
+
+      console.log('Found existing empty bills for user:', existingEmptyBill ? 1 : 0);
+
+      let billToUse = null;
+
+      if (existingEmptyBill) {
+        billToUse = existingEmptyBill;
+        console.log('Found existing empty bill for user, reusing:', billToUse.id);
+      } else {
+        console.log('No existing empty bill found for user, creating new bill...');
+        billToUse = await createNewBill();
+        console.log('Created new bill:', billToUse.id);
+      }
+
+      // Set new bill ID and enable save - only create session if one doesn't exist
+      if (billToUse) {
+        const existingSession = await checkExistingSession(userId, billToUse.id);
+        
+        if (!existingSession) {
+          setCurrentBillId(billToUse.id);
+          setIsSaveEnabled(true);
+          setIsCurrentBillEmpty(true);
+          if (!setBillIdCalledRef.current) {
+            await setBillId(user.userId, billToUse.id);
+            setBillIdCalledRef.current = true;
+          }
+        } else {
+          setCurrentBillId(billToUse.id);
+          setIsSaveEnabled(true);
+          setIsCurrentBillEmpty(true);
+        }
+        
+        toast.success('New bill created successfully!');
+      }
+    } catch (error) {
+      console.error('Error creating new bill:', error);
+      toast.error('Failed to create new bill');
+    } finally {
+      setIsCreatingNewBill(false);
+    }
+  };
+
+  const handleDeleteBill = async () => {
+    if (!currentBillId || !user?.userId) return;
+    
+    try {
+      const response = await fetch(`/kraijai/api/delete?id=${currentBillId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${user.userId}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete bill');
+      }
+
+      // Clear bill session
+      await clearBillId(user.userId);
+      
+      setCurrentBillId(null);
+      setIsCurrentBillEmpty(true);
+
+      toast.success('Bill deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting bill:', error);
+      toast.error('Failed to delete bill');
+    }
+  };
+
+  useEffect(() => {
+    initializeApp();
+  }, [searchParams]);
+
+  return {
+    liffReady,
+    isInitialized,
+    currentBillId,
+    setCurrentBillId,
+    isCurrentBillEmpty,
+    setIsCurrentBillEmpty,
+    isCreatingNewBill,
+    isSaving,
+    setIsSaving,
+    isSaveEnabled,
+    setIsSaveEnabled,
+    handleCreateNewBill,
+    handleDeleteBill,
+    handleEditBill,
+  };
+}; 

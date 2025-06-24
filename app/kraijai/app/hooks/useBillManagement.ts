@@ -1,0 +1,376 @@
+import { useState, useCallback } from 'react';
+import { toast } from 'react-hot-toast';
+import { sendMessage } from '../../../service/liff.service';
+import { generateBillMessage } from '../utils/billUtils';
+import { updateBillData } from '../utils/databaseUtils';
+
+export interface Person {
+  name: string;
+  value: number;
+  promptpay?: string;
+}
+
+export interface Order {
+  name: string;
+  value: number;
+  selectedPeople: string[];
+  payer: string;
+}
+
+export interface PaymentInfo {
+  accountName: string;
+  promptpay: string;
+  fullName: string;
+  bankName: string;
+}
+
+export const useBillManagement = () => {
+  const [people, setPeople] = useState<Person[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [paymentInfo, setPaymentInfo] = useState<PaymentInfo>({
+    accountName: '',
+    promptpay: '',
+    fullName: '',
+    bankName: '',
+  });
+
+  const [newName, setNewName] = useState('');
+  const [newPromptpay, setNewPromptpay] = useState('');
+  const [newOrder, setNewOrder] = useState('');
+  const [newOrderValue, setNewOrderValue] = useState('');
+  const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
+  const [selectedPayer, setSelectedPayer] = useState('');
+
+  const [nameError, setNameError] = useState('');
+
+  // Editing states
+  const [editingOrder, setEditingOrder] = useState<{
+    index: number;
+    name: string;
+    value: number;
+    selectedPeople: string[];
+    payer: string;
+  } | null>(null);
+  const [editOrderName, setEditOrderName] = useState('');
+  const [editOrderValue, setEditOrderValue] = useState('');
+  const [editSelectedPeople, setEditSelectedPeople] = useState<string[]>([]);
+  const [editSelectedPayer, setEditSelectedPayer] = useState('');
+  const [editNameError, setEditNameError] = useState('');
+
+  const [editingPerson, setEditingPerson] = useState<{
+    index: number;
+    name: string;
+    promptpay?: string;
+  } | null>(null);
+  const [editPersonName, setEditPersonName] = useState('');
+  const [editPersonPromptpay, setEditPersonPromptpay] = useState('');
+  const [editPersonNameError, setEditPersonNameError] = useState('');
+
+  const handleAddPerson = useCallback(() => {
+    setNameError('');
+    
+    if (!newName.trim()) {
+      setNameError('Name is required!');
+      return;
+    }
+
+    const nameExists = people.some(
+      person => person.name.toLowerCase() === newName.toLowerCase()
+    );
+
+    if (nameExists) {
+      setNameError('This name already exists!');
+      return;
+    }
+
+    setPeople(prev => [...prev, { 
+      name: newName, 
+      value: 0,
+      promptpay: newPromptpay || undefined
+    }]);
+    setNewName('');
+    setNewPromptpay('');
+  }, [newName, newPromptpay, people]);
+
+  const handleRemovePerson = useCallback((index: number) => {
+    const personToRemove = people[index].name;
+    const newPeople = people.filter((_, i) => i !== index);
+    setPeople(newPeople);
+
+    // Update orders by removing the person from selectedPeople arrays
+    const updatedOrders = orders.map(order => {
+      if (order.selectedPeople.includes(personToRemove)) {
+        if (order.selectedPeople.length === 1) {
+          return null;
+        }
+        return {
+          ...order,
+          selectedPeople: order.selectedPeople.filter(name => name !== personToRemove)
+        };
+      }
+      return order;
+    }).filter((order): order is NonNullable<typeof order> => order !== null);
+
+    setOrders(updatedOrders);
+    setSelectedPeople(prev => prev.filter(name => name !== personToRemove));
+  }, [people, orders]);
+
+  const handleAddOrder = useCallback(() => {
+    if (newOrder && newOrderValue && selectedPeople.length > 0 && selectedPayer) {
+      setOrders(prev => [
+        ...prev,
+        {
+          name: newOrder,
+          value: parseFloat(newOrderValue),
+          selectedPeople: [...selectedPeople],
+          payer: selectedPayer,
+        },
+      ]);
+      setNewOrder('');
+      setNewOrderValue('');
+      setSelectedPeople([]);
+      setSelectedPayer('');
+    }
+  }, [newOrder, newOrderValue, selectedPeople, selectedPayer]);
+
+  const handleRemoveOrder = useCallback((index: number) => {
+    setOrders(prev => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const togglePersonSelection = useCallback((name: string) => {
+    setSelectedPeople(prev =>
+      prev.includes(name)
+        ? prev.filter(n => n !== name)
+        : [...prev, name]
+    );
+  }, []);
+
+  const handleToggleAllPeople = useCallback(() => {
+    if (selectedPeople.length === people.length) {
+      setSelectedPeople([]);
+    } else {
+      setSelectedPeople(people.map(person => person.name));
+    }
+  }, [selectedPeople.length, people]);
+
+  const handleEditOrder = useCallback((index: number) => {
+    const order = orders[index];
+    setEditingOrder({
+      index,
+      name: order.name,
+      value: order.value,
+      selectedPeople: [...order.selectedPeople],
+      payer: order.payer
+    });
+    setEditOrderName(order.name);
+    setEditOrderValue(order.value.toString());
+    setEditSelectedPeople([...order.selectedPeople]);
+    setEditSelectedPayer(order.payer);
+    setEditNameError('');
+  }, [orders]);
+
+  const handleSaveEdit = useCallback(() => {
+    if (!editingOrder) return;
+
+    const nameExists = orders.some(
+      (order, index) => 
+        index !== editingOrder.index && 
+        order.name.toLowerCase() === editOrderName.toLowerCase()
+    );
+
+    if (nameExists) {
+      setEditNameError('This order name already exists!');
+      return;
+    }
+
+    setOrders(prev => {
+      const updated = [...prev];
+      updated[editingOrder.index] = {
+        name: editOrderName,
+        value: parseFloat(editOrderValue),
+        selectedPeople: [...editSelectedPeople],
+        payer: editSelectedPayer
+      };
+      return updated;
+    });
+
+    setEditingOrder(null);
+    setEditOrderName('');
+    setEditOrderValue('');
+    setEditSelectedPeople([]);
+    setEditSelectedPayer('');
+    setEditNameError('');
+  }, [editingOrder, editOrderName, editOrderValue, editSelectedPeople, editSelectedPayer, orders]);
+
+  const handleEditPerson = useCallback((index: number) => {
+    const person = people[index];
+    setEditingPerson({
+      index,
+      name: person.name,
+      promptpay: person.promptpay
+    });
+    setEditPersonName(person.name);
+    setEditPersonPromptpay(person.promptpay || '');
+    setEditPersonNameError('');
+  }, [people]);
+
+  const handleSavePersonEdit = useCallback(() => {
+    if (!editingPerson) return;
+
+    const nameExists = people.some(
+      (person, index) => 
+        index !== editingPerson.index && 
+        person.name.toLowerCase() === editPersonName.toLowerCase()
+    );
+
+    if (nameExists) {
+      setEditPersonNameError('This name already exists!');
+      return;
+    }
+
+    setPeople(prev => {
+      const updated = [...prev];
+      updated[editingPerson.index] = {
+        ...updated[editingPerson.index],
+        name: editPersonName,
+        promptpay: editPersonPromptpay || undefined
+      };
+      return updated;
+    });
+
+    setEditingPerson(null);
+    setEditPersonName('');
+    setEditPersonPromptpay('');
+    setEditPersonNameError('');
+  }, [editingPerson, editPersonName, editPersonPromptpay, people]);
+
+  const handleSubmitBill = useCallback(async (currentBillId: string) => {
+    if (!currentBillId) {
+      toast.error('Please save the bill first before submitting');
+      return;
+    }
+
+    if (people.length === 0 || orders.length === 0) {
+      toast.error('Please add people and orders before submitting the bill');
+      return;
+    }
+
+    try {
+      const messageText = generateBillMessage(orders, people, currentBillId);
+
+      await sendMessage([
+        {
+          type: 'text',
+          text: messageText
+        }
+      ]);
+
+      toast.success('Bill submitted successfully! Check your LINE chat.');
+    } catch (error) {
+      console.error('Error submitting bill:', error);
+      toast.error('Failed to submit bill. Please try again.');
+    }
+  }, [people, orders]);
+
+  const handleSave = useCallback(async (currentBillId: string) => {
+    if (!currentBillId) return;
+    
+    try {
+      await updateBillData(currentBillId, people, orders, paymentInfo);
+      toast.success('Changes saved successfully');
+    } catch (error) {
+      console.error('Error saving bill:', error);
+      toast.error('Failed to save changes');
+      throw error;
+    }
+  }, [people, orders, paymentInfo]);
+
+  const resetForm = useCallback(() => {
+    setPeople([]);
+    setOrders([]);
+    setNewName('');
+    setNewPromptpay('');
+    setNewOrder('');
+    setNewOrderValue('');
+    setSelectedPeople([]);
+    setSelectedPayer('');
+    setPaymentInfo({
+      accountName: '',
+      promptpay: '',
+      fullName: '',
+      bankName: '',
+    });
+    setNameError('');
+    setEditingOrder(null);
+    setEditingPerson(null);
+    setEditOrderName('');
+    setEditOrderValue('');
+    setEditSelectedPeople([]);
+    setEditSelectedPayer('');
+    setEditNameError('');
+    setEditPersonName('');
+    setEditPersonPromptpay('');
+    setEditPersonNameError('');
+  }, []);
+
+  return {
+    // State
+    people,
+    setPeople,
+    orders,
+    setOrders,
+    paymentInfo,
+    setPaymentInfo,
+    newName,
+    setNewName,
+    newPromptpay,
+    setNewPromptpay,
+    newOrder,
+    setNewOrder,
+    newOrderValue,
+    setNewOrderValue,
+    selectedPeople,
+    setSelectedPeople,
+    selectedPayer,
+    setSelectedPayer,
+    nameError,
+    setNameError,
+    
+    // Editing states
+    editingOrder,
+    setEditingOrder,
+    editOrderName,
+    setEditOrderName,
+    editOrderValue,
+    setEditOrderValue,
+    editSelectedPeople,
+    setEditSelectedPeople,
+    editSelectedPayer,
+    setEditSelectedPayer,
+    editNameError,
+    setEditNameError,
+    editingPerson,
+    setEditingPerson,
+    editPersonName,
+    setEditPersonName,
+    editPersonPromptpay,
+    setEditPersonPromptpay,
+    editPersonNameError,
+    setEditPersonNameError,
+
+    // Handlers
+    handleAddPerson,
+    handleRemovePerson,
+    handleAddOrder,
+    handleRemoveOrder,
+    togglePersonSelection,
+    handleToggleAllPeople,
+    handleEditOrder,
+    handleSaveEdit,
+    handleEditPerson,
+    handleSavePersonEdit,
+    handleSubmitBill,
+    handleSave,
+    resetForm,
+  };
+}; 
