@@ -55,6 +55,9 @@ export const useBillInitialization = (
       await initLiff();
       if (!isLoggedIn()) {
         console.log('User not logged in, redirecting to login...');
+        // Store the current URL as the intended destination
+        const currentUrl = window.location.pathname + window.location.search;
+        sessionStorage.setItem('intendedDestination', currentUrl);
         login();
         return;
       }

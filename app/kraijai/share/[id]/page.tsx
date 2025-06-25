@@ -6,7 +6,7 @@ import { toast } from 'react-hot-toast';
 import Link from 'next/link';
 import { useBillStore } from '@/app/store/bill.store';
 import { useUserStore } from '@/app/store/user.store';
-import { initLiff, isLoggedIn, login, getProfile, sendMessage } from '@/app/service/liff.service';
+import { initLiff, isLoggedIn, login, getProfile, sendMessage, checkLiffEnvironment, waitForLiffReady } from '@/app/service/liff.service';
 import { updateOrCreateUser } from '@/app/service/user.service';
 
 const BASE_URL = process.env.NODE_ENV === 'development' ? '/kraijai' : '';
@@ -128,6 +128,7 @@ export default function SharedBill() {
   // Add state for delete confirmation
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
 
   // Add ref to track if bill has been loaded
   const billLoadedRef = useRef(false);
@@ -144,7 +145,51 @@ export default function SharedBill() {
       return;
     }
 
+    if (isSharing) {
+      return; // Prevent multiple clicks
+    }
+
     try {
+      setIsSharing(true);
+      
+      // Check if LIFF is ready and user is logged in
+      if (!liffReady) {
+        toast.error('LIFF is not ready. Please wait a moment and try again.');
+        return;
+      }
+
+      // Wait for LIFF to be fully ready
+      const liffFullyReady = await waitForLiffReady();
+      if (!liffFullyReady) {
+        toast.error('LIFF is not ready. Please wait a moment and try again.');
+        return;
+      }
+
+      // Check LIFF environment for debugging
+      const envCheck = checkLiffEnvironment();
+      console.log('LIFF Environment Check:', envCheck);
+      
+      if (envCheck.error) {
+        console.error('LIFF Environment Error:', envCheck.error);
+        if (envCheck.error === 'LIFF not initialized') {
+          toast.error('LIFF is not ready. Please wait a moment and try again.');
+        } else {
+          toast.error('LIFF environment error. Please try again.');
+        }
+        return;
+      }
+
+      if (!envCheck.isLoggedIn) {
+        toast.error('User not logged in. Please log in and try again.');
+        return;
+      }
+
+      // Check if any messaging API is available
+      if (!envCheck.hasShareTargetPicker && !envCheck.hasSendMessages) {
+        toast.error('Messaging is not available in this environment. Please try in the LINE app or browser.');
+        return;
+      }
+
       // Calculate bill summary
       const totalAmount = calculateTotalAmount(shareData.orders);
       const peopleWithCalculatedValues = shareData.people.map((person: Person) => {
@@ -191,18 +236,26 @@ export default function SharedBill() {
 
       messageText += `\n📱 View full bill: ${window.location.origin}/kraijai/share/${params.id}`;
 
+      console.log('Attempting to share bill with message:', messageText);
+
       // Send message through LIFF
-      await sendMessage([
+      const result = await sendMessage([
         {
           type: 'text',
           text: messageText
         }
       ]);
 
-      toast.success('Bill shared successfully! Check your LINE chat.');
+      if (result) {
+        toast.success('Bill shared successfully! Check your LINE chat.');
+      } else {
+        toast.error('Failed to share bill. Please try again.');
+      }
     } catch (error) {
       console.error('Error sharing bill:', error);
       toast.error('Failed to share bill. Please try again.');
+    } finally {
+      setIsSharing(false);
     }
   };
 
@@ -240,11 +293,19 @@ export default function SharedBill() {
   useEffect(() => {
     if (!mounted || typeof window === 'undefined') return;
     
-    const init = async () => {
+    const init = async (retryCount = 0) => {
       try {
+        console.log('Initializing LIFF, attempt:', retryCount + 1);
         await initLiff();
+        
+        // Wait a bit for LIFF to fully initialize
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
         if (!isLoggedIn()) {
           console.log('User not logged in, redirecting to login');
+          // Store the current URL as the intended destination
+          const currentUrl = window.location.pathname + window.location.search;
+          sessionStorage.setItem('intendedDestination', currentUrl);
           login();
           return;
         }
@@ -264,9 +325,19 @@ export default function SharedBill() {
           await loadBillIdFromStore(profile.userId);
         }
         setLiffReady(true);
+        console.log('LIFF initialization successful');
       } catch (err) {
         console.error('LIFF init error:', err);
-        // Continue without LIFF if there's an error
+        
+        // Retry up to 3 times with exponential backoff
+        if (retryCount < 3) {
+          console.log(`Retrying LIFF initialization in ${Math.pow(2, retryCount) * 1000}ms...`);
+          setTimeout(() => init(retryCount + 1), Math.pow(2, retryCount) * 1000);
+          return;
+        }
+        
+        // After 3 retries, continue without LIFF
+        console.warn('LIFF initialization failed after 3 attempts, continuing without LIFF');
         setLiffReady(true);
       }
     };
@@ -542,11 +613,18 @@ export default function SharedBill() {
               </Link>
               <button
                 onClick={handleShareBill}
-                className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                disabled={isSharing}
+                className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Share Bill"
               >
-                <span className="hidden sm:inline">Share</span>
-                <span className="sm:hidden">📤</span>
+                {isSharing ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Share</span>
+                    <span className="sm:hidden">📤</span>
+                  </>
+                )}
               </button>
               <button
                 onClick={() => setShowDeleteConfirmModal(true)}
@@ -562,11 +640,18 @@ export default function SharedBill() {
           {(!mounted || !isOwner) && (
             <button
               onClick={handleShareBill}
-              className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+              disabled={isSharing}
+              className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
               title="Share Bill"
             >
-              <span className="hidden sm:inline">Share</span>
-              <span className="sm:hidden">📤</span>
+              {isSharing ? (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Share</span>
+                  <span className="sm:hidden">📤</span>
+                </>
+              )}
             </button>
           )}
           

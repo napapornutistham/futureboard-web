@@ -18,7 +18,16 @@ export default function KraiJaiIndex() {
       await initLiff();
       if (isLoggedIn()) {
         setLoggedIn(true);
-        router.replace('/kraijai/app');
+        // Check if there's an intended destination stored
+        const intendedDestination = sessionStorage.getItem('intendedDestination');
+        if (intendedDestination) {
+          // Clear the stored destination and redirect there
+          sessionStorage.removeItem('intendedDestination');
+          router.replace(intendedDestination);
+        } else {
+          // Default redirect to app page
+          router.replace('/kraijai/app');
+        }
       } else {
         setLoggedIn(false);
       }

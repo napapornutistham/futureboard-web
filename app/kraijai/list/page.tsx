@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useUserStore } from '../../store/user.store';
 import { initLiff, isLoggedIn, login, getProfile } from '@/app/service/liff.service';
 import { updateOrCreateUser } from '@/app/service/user.service';
 import { getAllBillSessions, cleanupDuplicateSessionsForUser } from '@/app/service/bill.service';
@@ -45,57 +46,63 @@ interface BillWithData extends BillSession {
 
 export default function KraiJaiList() {
   const router = useRouter();
-  const [checking, setChecking] = useState(true);
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [isClient, setIsClient] = useState(false);
+  const [liffReady, setLiffReady] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [bills, setBills] = useState<BillWithData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<{
-    userId: string;
-    displayName: string;
-    pictureUrl: string;
-    statusMessage: string;
-  } | null>(null);
+  
+  // Use user store instead of local state
+  const user = useUserStore((state) => state.user);
+  const setUser = useUserStore((state) => state.setUser);
 
   // Add state for delete confirmation
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
   const [billToDelete, setBillToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const checkLiff = useCallback(async () => {
-    if (!isClient) return;
+  const initializeApp = useCallback(async () => {
+    if (isInitialized) {
+      console.log('App already initialized, skipping...');
+      return;
+    }
+    
+    console.log('Starting app initialization...');
     
     try {
+      console.log('Initializing LIFF...');
       await initLiff();
-      if (isLoggedIn()) {
-        setLoggedIn(true);
-        const profile = await getProfile();
-        if (profile) {
-          setUser({
-            userId: profile.userId,
-            displayName: profile.displayName || '',
-            pictureUrl: profile.pictureUrl || '',
-            statusMessage: profile.statusMessage || '',
-          });
-          await updateOrCreateUser(profile);
-          
-          // Clean up any existing duplicate sessions for this user
-          await cleanupDuplicateSessionsForUser(profile.userId);
-          
-          await loadUserBills(profile.userId);
-        }
-      } else {
-        setLoggedIn(false);
+      if (!isLoggedIn()) {
+        console.log('User not logged in, redirecting to main page...');
+        // Store the current URL as the intended destination
+        const currentUrl = window.location.pathname + window.location.search;
+        sessionStorage.setItem('intendedDestination', currentUrl);
         router.replace('/kraijai');
+        return;
       }
-    } catch (err) {
-      console.error('LIFF init error:', err);
-      setLoggedIn(false);
+      
+      const profile = await getProfile();
+      if (profile) {
+        console.log('User profile loaded:', profile.userId);
+        setUser(profile);
+        
+        // Update or create user in database
+        await updateOrCreateUser(profile);
+        
+        // Clean up duplicate sessions for this user
+        await cleanupDuplicateSessionsForUser(profile.userId);
+        
+        await loadUserBills(profile.userId);
+      }
+      
+      console.log('App initialization completed successfully');
+      setLiffReady(true);
+      setIsInitialized(true);
+    } catch (error) {
+      console.error('Error during app initialization:', error);
+      toast.error('Failed to initialize app');
       router.replace('/kraijai');
-    } finally {
-      setChecking(false);
     }
-  }, [isClient]);
+  }, [isInitialized, router, setUser]);
 
   const loadUserBills = useCallback(async (lineUserId: string) => {
     try {
@@ -147,14 +154,8 @@ export default function KraiJaiList() {
   }, []);
 
   useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    if (isClient) {
-      checkLiff();
-    }
-  }, [checkLiff, isClient]);
+    initializeApp();
+  }, [initializeApp]);
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num);
@@ -227,23 +228,13 @@ export default function KraiJaiList() {
     setShowDeleteConfirmModal(true);
   };
 
-  if (!isClient || checking) {
+  // Check if user is not logged in - same logic as app page
+  if (!liffReady || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FBFFE9] text-gray-800 dark:bg-gray-900 dark:text-gray-100">
+      <div className="min-h-screen flex items-center justify-center text-xl bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
-          <span className="text-xl font-mono">Loading...</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (!loggedIn) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FBFFE9] text-gray-800 dark:bg-gray-900 dark:text-gray-100">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
-          <span className="text-xl font-mono">Redirecting to login...</span>
+          <p>Loading...</p>
         </div>
       </div>
     );

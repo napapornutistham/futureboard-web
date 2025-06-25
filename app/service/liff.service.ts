@@ -38,6 +38,9 @@ export async function getProfile() {
     if (!isClient()) return null;
     
     if (!liff.isLoggedIn()) {
+        // Store current URL as intended destination before login
+        const currentUrl = window.location.pathname + window.location.search;
+        sessionStorage.setItem('intendedDestination', currentUrl);
         liff.login({ redirectUri: window.location.href });
     }
     try {
@@ -80,35 +83,92 @@ export async function requestMessagePermission(): Promise<boolean> {
     }
 }
 
+// Debounce mechanism to prevent multiple simultaneous shareTargetPicker calls
+let isSharing = false;
+
 export async function sendMessage(messages: any[]) {
     if (!isClient()) {
         throw new Error('LIFF sendMessage can only be called on the client side');
+    }
+    
+    // Wait for LIFF to be ready
+    const liffReady = await waitForLiffReady();
+    if (!liffReady) {
+        throw new Error('LIFF is not ready. Please try again.');
     }
     
     if (!liff.isLoggedIn()) {
         throw new Error('User must be logged in to send messages');
     }
     
+    // Prevent multiple simultaneous calls
+    if (isSharing) {
+        console.log('Share operation already in progress, skipping...');
+        return false;
+    }
+    
     try {
-        // Check if we can send messages directly
-        if (liff.isInClient()) {
-            await liff.sendMessages(messages);
-            return true;
+        isSharing = true;
+        
+        // Safely check API availability
+        let isApiAvailable_shareTargetPicker = false;
+        let isApiAvailable_sendMessages = false;
+        
+        try {
+            isApiAvailable_shareTargetPicker = liff.isApiAvailable('shareTargetPicker');
+        } catch (error) {
+            console.warn('shareTargetPicker API check failed:', error);
         }
         
-        // If not in LINE app, use shareTargetPicker
-        if (liff.isApiAvailable('shareTargetPicker')) {
-            const shareTargetPickerResult = await liff.shareTargetPicker(messages);
-            if (shareTargetPickerResult && 'status' in shareTargetPickerResult) {
+        try {
+            isApiAvailable_sendMessages = liff.isApiAvailable('sendMessages');
+        } catch (error) {
+            console.warn('sendMessages API check failed:', error);
+        }
+        
+        console.log('LIFF Environment Check:', {
+            isInClient: liff.isInClient(),
+            isApiAvailable_shareTargetPicker,
+            isApiAvailable_sendMessages,
+            isLoggedIn: liff.isLoggedIn()
+        });
+        
+        // Always use shareTargetPicker when available for better compatibility
+        if (isApiAvailable_shareTargetPicker) {
+            console.log('Using shareTargetPicker for message sharing');
+            
+            // Add timeout to prevent hanging
+            const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject(new Error('shareTargetPicker timeout')), 10000); // 10 second timeout
+            });
+            
+            const shareTargetPickerPromise = liff.shareTargetPicker(messages);
+            
+            const shareTargetPickerResult = await Promise.race([
+                shareTargetPickerPromise,
+                timeoutPromise
+            ]);
+            
+            console.log('shareTargetPicker result:', shareTargetPickerResult);
+            if (shareTargetPickerResult && typeof shareTargetPickerResult === 'object' && 'status' in shareTargetPickerResult) {
                 return shareTargetPickerResult.status === 'success';
             }
             return false;
+        }
+        
+        // Fallback to sendMessages only if shareTargetPicker is not available
+        if (liff.isInClient() && isApiAvailable_sendMessages) {
+            console.log('Using sendMessages as fallback');
+            await liff.sendMessages(messages);
+            return true;
         }
         
         throw new Error('Messaging is not available in this environment');
     } catch (error) {
         console.error('Error sending message:', error);
         throw error;
+    } finally {
+        isSharing = false;
     }
 }
 
@@ -296,4 +356,93 @@ export function createFlexMessage(altText: string, contents: any) {
         altText: altText,
         contents: contents
     };
+}
+
+// Helper function to check LIFF environment and permissions
+export function checkLiffEnvironment() {
+    if (!isClient()) {
+        return {
+            isClient: false,
+            isInClient: false,
+            isLoggedIn: false,
+            hasShareTargetPicker: false,
+            hasSendMessages: false,
+            error: 'Not in client environment'
+        };
+    }
+    
+    try {
+        // Check if LIFF is initialized
+        if (!liff || typeof liff.isInClient !== 'function') {
+            return {
+                isClient: true,
+                isInClient: false,
+                isLoggedIn: false,
+                hasShareTargetPicker: false,
+                hasSendMessages: false,
+                error: 'LIFF not initialized'
+            };
+        }
+
+        // Safely check API availability with try-catch
+        let hasShareTargetPicker = false;
+        let hasSendMessages = false;
+        
+        try {
+            hasShareTargetPicker = liff.isApiAvailable('shareTargetPicker');
+        } catch (error) {
+            console.warn('shareTargetPicker API check failed:', error);
+        }
+        
+        try {
+            hasSendMessages = liff.isApiAvailable('sendMessages');
+        } catch (error) {
+            console.warn('sendMessages API check failed:', error);
+        }
+        
+        return {
+            isClient: true,
+            isInClient: liff.isInClient(),
+            isLoggedIn: liff.isLoggedIn(),
+            hasShareTargetPicker,
+            hasSendMessages,
+            error: null
+        };
+    } catch (error) {
+        console.error('Error checking LIFF environment:', error);
+        return {
+            isClient: true,
+            isInClient: false,
+            isLoggedIn: false,
+            hasShareTargetPicker: false,
+            hasSendMessages: false,
+            error: error instanceof Error ? error.message : 'Unknown error'
+        };
+    }
+}
+
+// Helper function to wait for LIFF to be ready
+export async function waitForLiffReady(maxWaitTime = 10000): Promise<boolean> {
+    if (!isClient()) {
+        return false;
+    }
+    
+    const startTime = Date.now();
+    
+    while (Date.now() - startTime < maxWaitTime) {
+        try {
+            // Check if LIFF is initialized and has basic functions
+            if (liff && typeof liff.isInClient === 'function' && typeof liff.isLoggedIn === 'function') {
+                return true;
+            }
+        } catch (error) {
+            console.warn('LIFF not ready yet:', error);
+        }
+        
+        // Wait 100ms before checking again
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    
+    console.warn('LIFF ready timeout reached');
+    return false;
 }
