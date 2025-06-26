@@ -54,39 +54,47 @@ export const useBillInitialization = (
       console.log('Initializing LIFF...');
       await initLiff();
       if (!isLoggedIn()) {
-        console.log('User not logged in, redirecting to login...');
-        // Store the current URL as the intended destination
-        const currentUrl = window.location.pathname + window.location.search;
-        sessionStorage.setItem('intendedDestination', currentUrl);
-        login();
-        return;
-      }
-      
-      const profile = await getProfile();
-      if (profile) {
-        console.log('User profile loaded:', profile.userId);
-        setUser(profile);
-        
-        // Update or create user in database
-        await updateOrCreateUser(profile);
-        
-        // Clean up duplicate sessions for this user
-        await cleanupDuplicateSessionsForUser(profile.userId);
-        
-        // Clean up orphaned empty bills only once per session
-        if (!cleanupPerformedRef.current) {
-          console.log('Cleaning up orphaned empty bills...');
-          await cleanupOrphanedEmptyBills();
-          cleanupPerformedRef.current = true;
+        console.log('User not logged in, attempting to login...');
+        // Try to login directly - this will redirect to LIFF login and back to this page
+        try {
+          await login(); // This will redirect to LIFF login page and back
+          // After redirect back, the page will reload and this function will run again
+          // At that point, the user should be logged in
+          return; // Exit early, let the page reload handle the rest
+        } catch (loginError) {
+          console.error('Login failed:', loginError);
+          // If login fails, redirect to main page as fallback
+          window.location.href = '/kraijai';
+          return;
         }
-        
-        // Check if there's an id parameter in the URL for editing
-        const editBillId = searchParams.get('id');
-        
-        if (editBillId) {
-          await handleEditBill(profile, editBillId);
-        } else {
-          await handleNewBill(profile);
+      } else {
+        // User is already logged in
+        const profile = await getProfile();
+        if (profile) {
+          console.log('User profile loaded:', profile.userId);
+          setUser(profile);
+          
+          // Update or create user in database
+          await updateOrCreateUser(profile);
+          
+          // Clean up duplicate sessions for this user
+          await cleanupDuplicateSessionsForUser(profile.userId);
+          
+          // Clean up orphaned empty bills only once per session
+          if (!cleanupPerformedRef.current) {
+            console.log('Cleaning up orphaned empty bills...');
+            await cleanupOrphanedEmptyBills();
+            cleanupPerformedRef.current = true;
+          }
+          
+          // Check if there's an id parameter in the URL for editing
+          const editBillId = searchParams.get('id');
+          
+          if (editBillId) {
+            await handleEditBill(profile, editBillId);
+          } else {
+            await handleNewBill(profile);
+          }
         }
       }
       

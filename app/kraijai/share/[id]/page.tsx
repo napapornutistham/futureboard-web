@@ -302,27 +302,46 @@ export default function SharedBill() {
         await new Promise(resolve => setTimeout(resolve, 1000));
         
         if (!isLoggedIn()) {
-          console.log('User not logged in, redirecting to login');
-          // Store the current URL as the intended destination
-          const currentUrl = window.location.pathname + window.location.search;
-          sessionStorage.setItem('intendedDestination', currentUrl);
-          login();
-          return;
-        }
-        
-        const profile = await getProfile();
-        if (profile) {
-          setUser({
-            userId: profile.userId,
-            displayName: profile.displayName,
-            pictureUrl: profile.pictureUrl,
-            statusMessage: profile.statusMessage,
-          });
-          console.log('Profile loaded:', profile);
-          await updateOrCreateUser(profile);
-          
-          // Load billId from store only once here
-          await loadBillIdFromStore(profile.userId);
+          console.log('User not logged in, attempting to login...');
+          // Try to login directly instead of just calling login()
+          try {
+            await login();
+            // After login, get the profile and continue
+            const profile = await getProfile();
+            if (profile) {
+              setUser({
+                userId: profile.userId,
+                displayName: profile.displayName,
+                pictureUrl: profile.pictureUrl,
+                statusMessage: profile.statusMessage,
+              });
+              console.log('User logged in successfully:', profile);
+              await updateOrCreateUser(profile);
+              
+              // Load billId from store only once here
+              await loadBillIdFromStore(profile.userId);
+            }
+          } catch (loginError) {
+            console.error('Login failed:', loginError);
+            // If login fails, continue without user data
+            console.warn('Continuing without user login');
+          }
+        } else {
+          // User is already logged in
+          const profile = await getProfile();
+          if (profile) {
+            setUser({
+              userId: profile.userId,
+              displayName: profile.displayName,
+              pictureUrl: profile.pictureUrl,
+              statusMessage: profile.statusMessage,
+            });
+            console.log('Profile loaded:', profile);
+            await updateOrCreateUser(profile);
+            
+            // Load billId from store only once here
+            await loadBillIdFromStore(profile.userId);
+          }
         }
         setLiffReady(true);
         console.log('LIFF initialization successful');
@@ -594,45 +613,47 @@ export default function SharedBill() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5 max-w-2xl mx-auto">
           <button
             onClick={() => router.back()}
-            className="bg-gray-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+            className="bg-gray-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
             title="Go Back"
           >
-            <span className="hidden sm:inline">Back</span>
-            <span className="sm:hidden">←</span>
+            <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+            </svg>
           </button>
           
           {mounted && isOwner && (
             <>
               <Link 
                 href={`${BASE_URL}/?id=${params.id}`}
-                className="bg-green-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                className="bg-green-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
                 title="Edit Bill"
               >
-                <span className="hidden sm:inline">Edit</span>
-                <span className="sm:hidden">✏️</span>
+                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                </svg>
               </Link>
               <button
                 onClick={handleShareBill}
                 disabled={isSharing}
-                className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-purple-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Share Bill"
               >
                 {isSharing ? (
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                 ) : (
-                  <>
-                    <span className="hidden sm:inline">Share</span>
-                    <span className="sm:hidden">📤</span>
-                  </>
+                  <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
+                  </svg>
                 )}
               </button>
               <button
                 onClick={() => setShowDeleteConfirmModal(true)}
-                className="bg-red-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+                className="bg-red-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
                 title="Delete Bill"
               >
-                <span className="hidden sm:inline">Delete</span>
-                <span className="sm:hidden">🗑️</span>
+                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
               </button>
             </>
           )}
@@ -641,27 +662,27 @@ export default function SharedBill() {
             <button
               onClick={handleShareBill}
               disabled={isSharing}
-              className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-purple-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
               title="Share Bill"
             >
               {isSharing ? (
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
               ) : (
-                <>
-                  <span className="hidden sm:inline">Share</span>
-                  <span className="sm:hidden">📤</span>
-                </>
+                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
+                </svg>
               )}
             </button>
           )}
           
           <Link 
             href="/" 
-            className="bg-[#829aff] text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
+            className="bg-[#829aff] text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
             title="Create New Bill"
           >
-            <span className="hidden sm:inline">New</span>
-            <span className="sm:hidden">➕</span>
+            <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+            </svg>
           </Link>
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { initLiff, isLoggedIn } from '@/app/service/liff.service';
+import { initLiff, isLoggedIn, login, getProfile } from '@/app/service/liff.service';
 import Link from 'next/link';
 import { ArrowLeft, Users, Clock, Sparkles } from 'lucide-react';
 
@@ -17,11 +17,25 @@ export default function GroupBillComingSoon() {
     
     try {
       await initLiff();
-      if (isLoggedIn()) {
-        setLoggedIn(true);
+      if (!isLoggedIn()) {
+        console.log('User not logged in, attempting to login...');
+        // Try to login directly instead of redirecting
+        try {
+          await login();
+          // After login, check if user is now logged in
+          if (isLoggedIn()) {
+            setLoggedIn(true);
+          } else {
+            setLoggedIn(false);
+            router.replace('/kraijai');
+          }
+        } catch (loginError) {
+          console.error('Login failed:', loginError);
+          setLoggedIn(false);
+          router.replace('/kraijai');
+        }
       } else {
-        setLoggedIn(false);
-        router.replace('/kraijai');
+        setLoggedIn(true);
       }
     } catch (err) {
       setLoggedIn(false);

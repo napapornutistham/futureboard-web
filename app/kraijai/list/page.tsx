@@ -72,26 +72,34 @@ export default function KraiJaiList() {
       console.log('Initializing LIFF...');
       await initLiff();
       if (!isLoggedIn()) {
-        console.log('User not logged in, redirecting to main page...');
-        // Store the current URL as the intended destination
-        const currentUrl = window.location.pathname + window.location.search;
-        sessionStorage.setItem('intendedDestination', currentUrl);
-        router.replace('/kraijai');
-        return;
-      }
-      
-      const profile = await getProfile();
-      if (profile) {
-        console.log('User profile loaded:', profile.userId);
-        setUser(profile);
-        
-        // Update or create user in database
-        await updateOrCreateUser(profile);
-        
-        // Clean up duplicate sessions for this user
-        await cleanupDuplicateSessionsForUser(profile.userId);
-        
-        await loadUserBills(profile.userId);
+        console.log('User not logged in, attempting to login...');
+        // Try to login directly - this will redirect to LIFF login and back to this page
+        try {
+          await login(); // This will redirect to LIFF login page and back
+          // After redirect back, the page will reload and this function will run again
+          // At that point, the user should be logged in
+          return; // Exit early, let the page reload handle the rest
+        } catch (loginError) {
+          console.error('Login failed:', loginError);
+          // If login fails, redirect to main page as fallback
+          router.replace('/kraijai');
+          return;
+        }
+      } else {
+        // User is already logged in
+        const profile = await getProfile();
+        if (profile) {
+          console.log('User profile loaded:', profile.userId);
+          setUser(profile);
+          
+          // Update or create user in database
+          await updateOrCreateUser(profile);
+          
+          // Clean up duplicate sessions for this user
+          await cleanupDuplicateSessionsForUser(profile.userId);
+          
+          await loadUserBills(profile.userId);
+        }
       }
       
       console.log('App initialization completed successfully');
@@ -353,32 +361,37 @@ export default function KraiJaiList() {
                         className="bg-[#829aff] text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="View Bill"
                       >
-                        <span className="hidden sm:inline">View</span>
-                        <span className="sm:hidden">👁️</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                          <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" />
+                        </svg>
                       </button>
                       <button
                         onClick={() => handleEditBill(bill.bill_id)}
                         className="bg-green-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="Edit Bill"
                       >
-                        <span className="hidden sm:inline">Edit</span>
-                        <span className="sm:hidden">✏️</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                        </svg>
                       </button>
                       <button
                         onClick={() => handleShareBill(bill.bill_id)}
                         className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="Share Bill"
                       >
-                        <span className="hidden sm:inline">Share</span>
-                        <span className="sm:hidden">📤</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
+                        </svg>
                       </button>
                       <button
                         onClick={() => confirmDeleteBill(bill.bill_id)}
                         className="bg-red-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="Delete Bill"
                       >
-                        <span className="hidden sm:inline">Delete</span>
-                        <span className="sm:hidden">🗑️</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
                       </button>
                     </div>
                   </>
@@ -396,32 +409,37 @@ export default function KraiJaiList() {
                         className="bg-[#829aff] text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="View Bill"
                       >
-                        <span className="hidden sm:inline">View</span>
-                        <span className="sm:hidden">👁️</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                          <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" />
+                        </svg>
                       </button>
                       <button
                         onClick={() => handleEditBill(bill.bill_id)}
                         className="bg-green-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="Edit Bill"
                       >
-                        <span className="hidden sm:inline">Edit</span>
-                        <span className="sm:hidden">✏️</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                        </svg>
                       </button>
                       <button
                         onClick={() => handleShareBill(bill.bill_id)}
                         className="bg-purple-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="Share Bill"
                       >
-                        <span className="hidden sm:inline">Share</span>
-                        <span className="sm:hidden">📤</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
+                        </svg>
                       </button>
                       <button
                         onClick={() => confirmDeleteBill(bill.bill_id)}
                         className="bg-red-500 text-white px-2 py-2 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-xs sm:text-sm font-mono flex items-center justify-center"
                         title="Delete Bill"
                       >
-                        <span className="hidden sm:inline">Delete</span>
-                        <span className="sm:hidden">🗑️</span>
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
                       </button>
                     </div>
                   </>

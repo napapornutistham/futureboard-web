@@ -29,23 +29,24 @@ export function login(redirectUri?: string) {
     if (!isClient()) {
         throw new Error('LIFF login can only be called on the client side');
     }
-    // liff.login(redirectUri ? { redirectUri } : undefined);
-    console.log('login', window.location.href);
-    liff.login({ redirectUri: window.location.href });
+    // Use current page URL as redirectUri if not provided
+    const targetRedirectUri = redirectUri || window.location.href;
+    console.log('login with redirectUri:', targetRedirectUri);
+    liff.login({ redirectUri: targetRedirectUri });
 }
 
 export async function getProfile() {
     if (!isClient()) return null;
     
     if (!liff.isLoggedIn()) {
-        // Store current URL as intended destination before login
-        const currentUrl = window.location.pathname + window.location.search;
-        sessionStorage.setItem('intendedDestination', currentUrl);
-        liff.login({ redirectUri: window.location.href });
+        // Don't automatically login here, let the calling code handle it
+        console.log('User not logged in, getProfile returning null');
+        return null;
     }
     try {
         return await liff.getProfile();
     } catch (e) {
+        console.error('Error getting profile:', e);
         return null;
     }
 }
