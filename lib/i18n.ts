@@ -285,7 +285,7 @@ const translations: Record<Language, Translations> = {
     allPaymentsSettled: 'ชำระเงินทั้งหมดเรียบร้อยแล้ว',
     noMoneyTransfersNeeded: 'ไม่ต้องโอนเงิน',
     payment: 'ชำระเงิน',
-    required: 'จำเปอร์',
+    required: 'จ่ายด้วยจ้า',
     generatedOn: 'สร้างเมื่อ',
     goBack: 'กลับ',
     editBill: 'แก้ไขบิล',
