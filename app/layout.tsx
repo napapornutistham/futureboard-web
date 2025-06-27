@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Toaster } from 'react-hot-toast';
+import { LanguageProvider } from '@/lib/LanguageContext';
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -40,10 +41,12 @@ export default function RootLayout({
       <body
         className={`${spaceGrotesk.variable} ${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex`}
       >
-        <main className="flex-1">
-          {children}
-        </main>
-        <Toaster position="bottom-center" />
+        <LanguageProvider>
+          <main className="flex-1">
+            {children}
+          </main>
+          <Toaster position="bottom-center" />
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -1,0 +1,2 @@
+-- This migration is not needed - using alternative approach in code
+-- The join query will be replaced with a more efficient single query approach 

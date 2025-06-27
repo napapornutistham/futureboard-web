@@ -3,6 +3,7 @@ import { toast } from 'react-hot-toast';
 import { sendMessage } from '../../../service/liff.service';
 import { generateBillMessage } from '../utils/billUtils';
 import { updateBillData } from '../utils/databaseUtils';
+import { useLanguage } from '@/lib/LanguageContext';
 
 export interface Person {
   name: string;
@@ -25,6 +26,7 @@ export interface PaymentInfo {
 }
 
 export const useBillManagement = () => {
+  const { t } = useLanguage();
   const [people, setPeople] = useState<Person[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [paymentInfo, setPaymentInfo] = useState<PaymentInfo>({
@@ -76,7 +78,7 @@ export const useBillManagement = () => {
     setNameError('');
     
     if (!newName.trim()) {
-      setNameError('Name is required!');
+      setNameError(t('nameRequired'));
       return;
     }
 
@@ -85,7 +87,7 @@ export const useBillManagement = () => {
     );
 
     if (nameExists) {
-      setNameError('This name already exists!');
+      setNameError(t('nameAlreadyExists'));
       return;
     }
 
@@ -96,7 +98,7 @@ export const useBillManagement = () => {
     }]);
     setNewName('');
     setNewPromptpay('');
-  }, [newName, newPromptpay, people]);
+  }, [newName, newPromptpay, people, t]);
 
   const handleRemovePerson = useCallback((index: number) => {
     const personToRemove = people[index].name;
@@ -185,7 +187,7 @@ export const useBillManagement = () => {
     );
 
     if (nameExists) {
-      setEditNameError('This order name already exists!');
+      setEditNameError(t('nameAlreadyExists'));
       return;
     }
 
@@ -206,7 +208,7 @@ export const useBillManagement = () => {
     setEditSelectedPeople([]);
     setEditSelectedPayer('');
     setEditNameError('');
-  }, [editingOrder, editOrderName, editOrderValue, editSelectedPeople, editSelectedPayer, orders]);
+  }, [editingOrder, editOrderName, editOrderValue, editSelectedPeople, editSelectedPayer, orders, t]);
 
   const handleEditPerson = useCallback((index: number) => {
     const person = people[index];
@@ -223,6 +225,13 @@ export const useBillManagement = () => {
   const handleSavePersonEdit = useCallback(() => {
     if (!editingPerson) return;
 
+    setEditPersonNameError('');
+    
+    if (!editPersonName.trim()) {
+      setEditPersonNameError(t('nameRequired'));
+      return;
+    }
+
     const nameExists = people.some(
       (person, index) => 
         index !== editingPerson.index && 
@@ -230,15 +239,15 @@ export const useBillManagement = () => {
     );
 
     if (nameExists) {
-      setEditPersonNameError('This name already exists!');
+      setEditPersonNameError(t('nameAlreadyExists'));
       return;
     }
 
     setPeople(prev => {
       const updated = [...prev];
       updated[editingPerson.index] = {
-        ...updated[editingPerson.index],
         name: editPersonName,
+        value: prev[editingPerson.index].value,
         promptpay: editPersonPromptpay || undefined
       };
       return updated;
@@ -248,7 +257,7 @@ export const useBillManagement = () => {
     setEditPersonName('');
     setEditPersonPromptpay('');
     setEditPersonNameError('');
-  }, [editingPerson, editPersonName, editPersonPromptpay, people]);
+  }, [editingPerson, editPersonName, editPersonPromptpay, people, t]);
 
   const handleSubmitBill = useCallback(async (currentBillId: string) => {
     if (!currentBillId) {

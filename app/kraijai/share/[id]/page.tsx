@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
@@ -9,6 +9,8 @@ import { useUserStore } from '@/app/store/user.store';
 import { initLiff, isLoggedIn, login, getProfile, sendMessage, checkLiffEnvironment, waitForLiffReady } from '@/app/service/liff.service';
 import { updateOrCreateUser } from '@/app/service/user.service';
 import { formatNumber, calculatePersonBalanceWithCharges, calculatePaymentDetails, calculateVatAmount, calculateServiceChargeAmount, calculateTotalWithCharges, generateBillMessage } from '@/app/kraijai/app/utils/billUtils';
+import { useLanguage } from '@/lib/LanguageContext';
+import { LanguageSwitcher } from '@/lib/LanguageContext';
 
 const BASE_URL = process.env.NODE_ENV === 'development' ? '/kraijai' : '';
 
@@ -91,6 +93,7 @@ export default function SharedBill() {
   const { billId, loadBillId: loadBillIdFromStore } = useBillStore();
   const user = useUserStore((state) => state.user);
   const setUser = useUserStore((state) => state.setUser);
+  const { t } = useLanguage();
 
   // Add state for delete confirmation
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
@@ -108,7 +111,7 @@ export default function SharedBill() {
 
   const handleShareBill = async () => {
     if (!shareData) {
-      toast.error('No bill data available to share');
+      toast.error(t('error'));
       return;
     }
 
@@ -121,14 +124,14 @@ export default function SharedBill() {
       
       // Check if LIFF is ready and user is logged in
       if (!liffReady) {
-        toast.error('LIFF is not ready. Please wait a moment and try again.');
+        toast.error(t('liffNotReady'));
         return;
       }
 
       // Wait for LIFF to be fully ready
       const liffFullyReady = await waitForLiffReady();
       if (!liffFullyReady) {
-        toast.error('LIFF is not ready. Please wait a moment and try again.');
+        toast.error(t('liffNotReady'));
         return;
       }
 
@@ -139,21 +142,21 @@ export default function SharedBill() {
       if (envCheck.error) {
         console.error('LIFF Environment Error:', envCheck.error);
         if (envCheck.error === 'LIFF not initialized') {
-          toast.error('LIFF is not ready. Please wait a moment and try again.');
+          toast.error(t('liffNotReady'));
         } else {
-          toast.error('LIFF environment error. Please try again.');
+          toast.error(t('error'));
         }
         return;
       }
 
       if (!envCheck.isLoggedIn) {
-        toast.error('User not logged in. Please log in and try again.');
+        toast.error(t('userNotLoggedIn'));
         return;
       }
 
       // Check if any messaging API is available
       if (!envCheck.hasShareTargetPicker && !envCheck.hasSendMessages) {
-        toast.error('Messaging is not available in this environment. Please try in the LINE app or browser.');
+        toast.error(t('messagingNotAvailable'));
         return;
       }
 
@@ -179,13 +182,13 @@ export default function SharedBill() {
       ]);
 
       if (result) {
-        toast.success('Bill shared successfully! Check your LINE chat.');
+        toast.success(t('billSharedSuccessfully'));
       } else {
-        toast.error('Failed to share bill. Please try again.');
+        toast.error(t('failedToShareBill'));
       }
     } catch (error) {
       console.error('Error sharing bill:', error);
-      toast.error('Failed to share bill. Please try again.');
+      toast.error(t('failedToShareBill'));
     } finally {
       setIsSharing(false);
     }
@@ -207,11 +210,11 @@ export default function SharedBill() {
         throw new Error('Failed to delete bill');
       }
 
-      toast.success('Bill deleted successfully!');
+      toast.success(t('billDeletedSuccessfully'));
       router.push('/kraijai/app');
     } catch (error) {
       console.error('Error deleting bill:', error);
-      toast.error('Failed to delete bill');
+      toast.error(t('failedToDeleteBill'));
     } finally {
       setIsDeleting(false);
     }
@@ -312,14 +315,14 @@ export default function SharedBill() {
         });
         if (!response.ok) {
           if (response.status === 404) {
-            setError('Shared bill not found');
-            toast.error('Shared bill not found');
+            setError(t('sharedBillNotFound'));
+            toast.error(t('sharedBillNotFound'));
           } else if (response.status === 410) {
-            setError('This shared bill has expired');
-            toast.error('This shared bill has expired');
+            setError(t('sharedBillExpired'));
+            toast.error(t('sharedBillExpired'));
           } else {
-            setError('Failed to load shared bill');
-            toast.error('Failed to load shared bill');
+            setError(t('failedToLoadSharedBill'));
+            toast.error(t('failedToLoadSharedBill'));
           }
           return;
         }
@@ -344,11 +347,11 @@ export default function SharedBill() {
         // Mark as loaded to prevent duplicate calls
         billLoadedRef.current = true;
         
-        toast.success('Bill loaded successfully');
+        toast.success(t('billLoadedSuccessfully'));
       } catch (error) {
         console.error('Error loading shared bill:', error);
-        setError('Failed to load shared bill');
-        toast.error('Failed to load shared bill');
+        setError(t('failedToLoadSharedBill'));
+        toast.error(t('failedToLoadSharedBill'));
       } finally {
         setLoading(false);
       }
@@ -370,7 +373,7 @@ export default function SharedBill() {
       <div className="flex justify-center items-center min-h-screen bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
-          <p>Loading...</p>
+          <p>{t('loading')}</p>
         </div>
       </div>
     );
@@ -384,7 +387,7 @@ export default function SharedBill() {
           href="/" 
           className="mt-4 text-blue-500 hover:underline"
         >
-          Create New Bill
+          {t('createNewBillFromError')}
         </Link>
       </div>
     );
@@ -394,14 +397,14 @@ export default function SharedBill() {
     return (
       <div className="max-w-lg mx-auto p-4 font-mono bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <h1 className="text-3xl font-bold mb-6 text-center bg-white/80 dark:bg-[#FBFFE9] p-4 border-4 border-black rounded-md shadow-[8px_8px_0px_0px_black] dark:shadow-[8px_8px_0px_0px_white] text-black">
-          Bill Not Found
+          {t('billNotFound')}
         </h1>
         <div className="text-center">
           <Link 
             href="/" 
             className="inline-block bg-[#829aff] text-white px-6 py-2 border-2 border-black rounded-md shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_black] dark:hover:shadow-[2px_2px_0px_0px_white] transition-all"
           >
-            Create New Bill
+            {t('createNewBillFromError')}
           </Link>
         </div>
       </div>
@@ -450,8 +453,9 @@ export default function SharedBill() {
 
   return (
     <div className="w-full max-w-[1200px] mx-auto p-4 md:p-8 font-mono bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
+      <LanguageSwitcher />
       <h1 className="text-2xl md:text-3xl font-bold mb-6 text-center bg-white/80 dark:bg-[#FBFFE9] p-4 border-4 border-black rounded-md shadow-[8px_8px_0px_0px_black] dark:shadow-[8px_8px_0px_0px_white] text-black">
-        Bill Summary
+        {t('billSummary')}
       </h1>
 
       {/* Payment Information */}
@@ -475,17 +479,17 @@ export default function SharedBill() {
 
       {/* Orders List */}
       <div className="mb-6">
-        <h2 className="font-bold text-xl mb-4">Orders</h2>
+        <h2 className="font-bold text-xl mb-4">{t('orders')}</h2>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm md:text-base">
             <thead>
               <tr className="bg-white/80 dark:bg-[#FBFFE9] text-black">
                 <th className="p-2 md:p-3 text-left border-2 border-black">#</th>
-                <th className="p-2 md:p-3 text-left border-2 border-black">Item</th>
-                <th className="p-2 md:p-3 text-left border-2 border-black">Amount (THB)</th>
-                <th className="p-2 md:p-3 text-left border-2 border-black">Paid by</th>
-                <th className="p-2 md:p-3 text-left border-2 border-black">Split between</th>
-                <th className="p-2 md:p-3 text-left border-2 border-black">Per person THB</th>
+                <th className="p-2 md:p-3 text-left border-2 border-black">{t('item')}</th>
+                <th className="p-2 md:p-3 text-left border-2 border-black">{t('amount')} ({t('thb')})</th>
+                <th className="p-2 md:p-3 text-left border-2 border-black">{t('paidBy')}</th>
+                <th className="p-2 md:p-3 text-left border-2 border-black">{t('splitBetween')}</th>
+                <th className="p-2 md:p-3 text-left border-2 border-black">{t('perPerson')} {t('thb')}</th>
               </tr>
             </thead>
             <tbody>
@@ -506,31 +510,31 @@ export default function SharedBill() {
 
       {/* Summary */}
       <div className="bg-white/80 dark:bg-[#FBFFE9] p-4 md:p-6 border-4 border-black rounded-md shadow-[8px_8px_0px_0px_black] dark:shadow-[8px_8px_0px_0px_white] text-black">
-        <h2 className="font-bold text-xl mb-4">Final Summary</h2>
+        <h2 className="font-bold text-xl mb-4">{t('finalSummary')}</h2>
         
         {/* Bill Totals - Mobile Optimized */}
         <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border-2 border-black">
-          <h3 className="font-bold text-lg mb-3 text-center">💰 Bill Totals</h3>
+          <h3 className="font-bold text-lg mb-3 text-center">💰 {t('billTotals')}</h3>
           <div className="space-y-2 text-sm md:text-base">
             <div className="flex justify-between items-center py-1 border-b border-gray-300">
-              <span>Subtotal:</span>
-              <span className="font-bold">{formatNumber(subtotal)} THB</span>
+              <span>{t('subtotal')}</span>
+              <span className="font-bold">{formatNumber(subtotal)} {t('thb')}</span>
             </div>
             {shareData.serviceChargeEnabled && (
               <div className="flex justify-between items-center py-1 border-b border-gray-300">
-                <span>Service Charge ({shareData.serviceChargePercent}%):</span>
-                <span>{formatNumber(serviceChargeAmount)} THB</span>
+                <span>{t('serviceCharge')} ({shareData.serviceChargePercent}%):</span>
+                <span>{formatNumber(serviceChargeAmount)} {t('thb')}</span>
               </div>
             )}
             {shareData.vatEnabled && (
               <div className="flex justify-between items-center py-1 border-b border-gray-300">
-                <span>VAT ({shareData.vatPercent}%):</span>
-                <span>{formatNumber(vatAmount)} THB</span>
+                <span>{t('vat')} ({shareData.vatPercent}%):</span>
+                <span>{formatNumber(vatAmount)} {t('thb')}</span>
               </div>
             )}
             <div className="flex justify-between items-center py-2 bg-blue-50 dark:bg-blue-900/20 rounded px-2">
-              <span className="font-bold text-lg">Total Bill:</span>
-              <span className="font-bold text-lg text-blue-600 dark:text-blue-400">{formatNumber(totalWithCharges)} THB</span>
+              <span className="font-bold text-lg">{t('total')}:</span>
+              <span className="font-bold text-lg text-blue-600 dark:text-blue-400">{formatNumber(totalWithCharges)} {t('thb')}</span>
             </div>
           </div>
         </div>
@@ -538,11 +542,11 @@ export default function SharedBill() {
         {/* Individual Balances - Mobile Optimized with Search */}
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-2">
-            <h3 className="font-bold text-lg">👥 Individual Balances</h3>
+            <h3 className="font-bold text-lg">👥 {t('individualBalances')}</h3>
             <div className="relative">
               <input
                 type="text"
-                placeholder="Search people..."
+                placeholder={t('searchPeople')}
                 className="w-full sm:w-48 px-3 py-2 text-sm border-2 border-black rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 onChange={(e) => {
                   const searchTerm = e.target.value.toLowerCase();
@@ -588,7 +592,7 @@ export default function SharedBill() {
                         ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
                         : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                     }`}>
-                      {balance >= 0 ? '💰 To Receive' : '💸 To Pay'}
+                      {balance >= 0 ? `💰 ${t('toReceive')}` : `💸 ${t('toPay')}`}
                     </div>
                   </div>
 
@@ -596,11 +600,11 @@ export default function SharedBill() {
                   {person.promptpay && (
                     <div className="mb-3 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded border border-yellow-200 dark:border-yellow-700">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">PromptPay: {person.promptpay}</span>
+                        <span className="text-sm font-medium">{t('promptpay')}: {person.promptpay}</span>
                         <button
                           onClick={() => handleCopyPromptpay(person.promptpay!)}
                           className="p-1 rounded hover:bg-yellow-200 dark:hover:bg-yellow-800 transition-colors"
-                          title="Copy PromptPay number"
+                          title={t('copyPromptpay')}
                         >
                           {copiedPromptpay === person.promptpay ? (
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-green-500" viewBox="0 0 20 20" fill="currentColor">
@@ -621,31 +625,31 @@ export default function SharedBill() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div className="space-y-1">
                       <div className="flex justify-between">
-                        <span>Paid:</span>
-                        <span className="font-medium text-green-600 dark:text-green-400">{formatNumber(paid)} THB</span>
+                        <span>{t('paid')}</span>
+                        <span className="font-medium text-green-600 dark:text-green-400">{formatNumber(paid)} {t('thb')}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Owes:</span>
-                        <span className="font-medium text-red-600 dark:text-red-400">{formatNumber(owes)} THB</span>
+                        <span>{t('owes')}</span>
+                        <span className="font-medium text-red-600 dark:text-red-400">{formatNumber(owes)} {t('thb')}</span>
                       </div>
                     </div>
                     
                     <div className="space-y-1">
                       {shareData.serviceChargeEnabled && (
                         <div className="flex justify-between">
-                          <span>Service Charge:</span>
-                          <span className="font-medium">{formatNumber(serviceChargeAmount)} THB</span>
+                          <span>{t('serviceCharge')}</span>
+                          <span className="font-medium">{formatNumber(serviceChargeAmount)} {t('thb')}</span>
                         </div>
                       )}
                       {shareData.vatEnabled && (
                         <div className="flex justify-between">
-                          <span>VAT:</span>
-                          <span className="font-medium">{formatNumber(vatAmount)} THB</span>
+                          <span>{t('vat')}</span>
+                          <span className="font-medium">{formatNumber(vatAmount)} {t('thb')}</span>
                         </div>
                       )}
                       <div className="flex justify-between font-bold">
-                        <span>Total Owes:</span>
-                        <span className="text-red-600 dark:text-red-400">{formatNumber(totalOwes)} THB</span>
+                        <span>{t('totalOwes')}</span>
+                        <span className="text-red-600 dark:text-red-400">{formatNumber(totalOwes)} {t('thb')}</span>
                       </div>
                     </div>
                   </div>
@@ -653,12 +657,12 @@ export default function SharedBill() {
                   {/* Final Balance */}
                   <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-700 rounded border-2 border-black">
                     <div className="text-center">
-                      <span className="text-sm font-medium">Final Balance:</span>
+                      <span className="text-sm font-medium">{t('finalBalance')}</span>
                       <div className={`text-xl font-bold ${balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                        {formatNumber(balance)} THB
+                        {formatNumber(balance)} {t('thb')}
                       </div>
                       <span className="text-xs text-gray-600 dark:text-gray-400">
-                        {balance >= 0 ? 'This person should receive money' : 'This person should pay money'}
+                        {balance >= 0 ? t('thisPersonShouldReceiveMoney') : t('thisPersonShouldPayMoney')}
                       </span>
                     </div>
                   </div>
@@ -670,7 +674,7 @@ export default function SharedBill() {
 
         {/* Payment Instructions - Mobile Optimized */}
         <div className="mt-6">
-          <h3 className="font-bold text-lg mb-3">💸 Payment Instructions</h3>
+          <h3 className="font-bold text-lg mb-3">💸 {t('paymentInstructions')}</h3>
           {(() => {
             const paymentDetails = calculatePaymentDetails(
               shareData.people, 
@@ -684,8 +688,8 @@ export default function SharedBill() {
               return (
                 <div className="text-center p-6 bg-green-50 dark:bg-green-900/20 rounded-lg border-2 border-green-200 dark:border-green-700">
                   <div className="text-4xl mb-2">✅</div>
-                  <p className="font-bold text-green-800 dark:text-green-200 text-lg">All payments are settled!</p>
-                  <p className="text-sm text-green-600 dark:text-green-300">No money transfers needed</p>
+                  <p className="font-bold text-green-800 dark:text-green-200 text-lg">{t('allPaymentsSettled')}</p>
+                  <p className="text-sm text-green-600 dark:text-green-300">{t('noMoneyTransfersNeeded')}</p>
                 </div>
               );
             }
@@ -694,8 +698,8 @@ export default function SharedBill() {
                 {paymentDetails.map((payment, index) => (
                   <div key={index} className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 rounded-lg border-2 border-black shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white]">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Payment #{index + 1}</span>
-                      <span className="text-xs bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded-full">Required</span>
+                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('payment')} #{index + 1}</span>
+                      <span className="text-xs bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded-full">{t('required')}</span>
                     </div>
                     <div className="text-center">
                       <div className="flex items-center justify-center gap-2 mb-2">
@@ -706,7 +710,7 @@ export default function SharedBill() {
                         <span className="font-bold text-lg">{payment.to}</span>
                       </div>
                       <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                        {formatNumber(payment.amount)} THB
+                        {formatNumber(payment.amount)} {t('thb')}
                       </div>
                     </div>
                   </div>
@@ -718,7 +722,7 @@ export default function SharedBill() {
       </div>
 
       <div className="mt-4 text-sm text-center text-gray-500 dark:text-gray-400">
-        Generated on: {new Date(shareData.updated_at).toISOString().replace('T', ' ').slice(0, 19)}
+        {t('generatedOn')}: {new Date(shareData.updated_at).toISOString().replace('T', ' ').slice(0, 19)}
       </div>
 
       {/* Action Buttons */}
@@ -727,7 +731,7 @@ export default function SharedBill() {
           <button
             onClick={() => router.back()}
             className="bg-gray-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
-            title="Go Back"
+            title={t('goBack')}
           >
             <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
@@ -739,7 +743,7 @@ export default function SharedBill() {
               <Link 
                 href={`${BASE_URL}/?id=${params.id}`}
                 className="bg-green-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
-                title="Edit Bill"
+                title={t('editBill')}
               >
                 <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
@@ -749,7 +753,7 @@ export default function SharedBill() {
                 onClick={handleShareBill}
                 disabled={isSharing}
                 className="bg-purple-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Share Bill"
+                title={t('shareBill')}
               >
                 {isSharing ? (
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -762,7 +766,7 @@ export default function SharedBill() {
               <button
                 onClick={() => setShowDeleteConfirmModal(true)}
                 className="bg-red-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
-                title="Delete Bill"
+                title={t('deleteBill')}
               >
                 <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
@@ -776,7 +780,7 @@ export default function SharedBill() {
               onClick={handleShareBill}
               disabled={isSharing}
               className="bg-purple-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Share Bill"
+              title={t('shareBill')}
             >
               {isSharing ? (
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -791,7 +795,7 @@ export default function SharedBill() {
           <Link 
             href="/" 
             className="bg-[#829aff] text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
-            title="Create New Bill"
+            title={t('createNewBill')}
           >
             <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
@@ -804,20 +808,20 @@ export default function SharedBill() {
       {showDeleteConfirmModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
-            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ Delete Bill</h2>
-            <p className="mb-4">Are you sure you want to delete this bill? This action cannot be undone and will permanently remove all bill data.</p>
+            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ {t('deleteBill')}</h2>
+            <p className="mb-4">{t('deleteBillConfirm')}</p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => setShowDeleteConfirmModal(false)}
                 className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 onClick={handleDeleteBill}
                 className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Delete Bill
+                {t('deleteBill')}
               </button>
             </div>
           </div>

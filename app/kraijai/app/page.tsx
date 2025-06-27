@@ -6,6 +6,7 @@ import { useUserStore } from '../../store/user.store';
 import { useRouter } from 'next/navigation';
 import { useBillStore } from '@/app/store/bill.store';
 import Link from 'next/link';
+import { useLanguage, LanguageSwitcher } from '@/lib/LanguageContext';
 
 // Import custom hooks
 import { useBillManagement } from './hooks/useBillManagement';
@@ -20,11 +21,13 @@ import { isBillEmpty } from './utils/billUtils';
 
 // Loading component for Suspense fallback
 function AppLoading() {
+  const { t } = useLanguage();
+  
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
       <div className="text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-        <p className="text-gray-600 dark:text-gray-300">Loading...</p>
+        <p className="text-gray-600 dark:text-gray-300">{t('loading')}</p>
       </div>
     </div>
   );
@@ -32,6 +35,7 @@ function AppLoading() {
 
 // Create a separate component that uses useSearchParams
 function AppContent() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('users');
   const [showCopied, setShowCopied] = useState(false);
   const [showSaveConfirmModal, setShowSaveConfirmModal] = useState(false);
@@ -192,14 +196,14 @@ function AppContent() {
       setTimeout(() => setShowCopied(false), 2000);
     } catch (error) {
       console.error('Error copying link:', error);
-      toast.error('Failed to copy share link');
+      toast.error(t('error'));
     }
-  }, [orders, people, paymentInfo]);
+  }, [orders, people, paymentInfo, t]);
 
   // Handle share
   const handleShare = useCallback(async () => {
     if (!currentBillId) {
-      toast.error('Please save the bill first before sharing');
+      toast.error(t('saveBillFirst'));
       return;
     }
 
@@ -214,9 +218,9 @@ function AppContent() {
       window.location.href = shareUrl;
     } catch (error) {
       console.error('Error sharing bill:', error);
-      toast.error('Failed to generate share link. Please try saving the bill again.');
+      toast.error(t('shareLinkError'));
     }
-  }, [currentBillId]);
+  }, [currentBillId, t]);
 
   // Handle submit bill
   const handleSubmitBillWrapper = useCallback(async () => {
@@ -275,7 +279,7 @@ function AppContent() {
       <div className="min-h-screen flex items-center justify-center text-xl bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
-          <p>Loading...</p>
+          <p>{t('loading')}</p>
         </div>
       </div>
     );
@@ -284,13 +288,16 @@ function AppContent() {
   return (
     <div className="min-h-screen bg-[#FBFFE9] dark:bg-gray-900 text-gray-800 dark:text-gray">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center dark:text-[#FBFFE9]">KraiJai</h1>
+        <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center dark:text-[#FBFFE9]">{t('appTitle')}</h1>
+
+        {/* Language Switcher */}
+        <LanguageSwitcher />
 
         {/* Sticky View My Bills Button */}
         <Link
           href="/kraijai/list"
            className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black flex items-center justify-center"
-          title="View My Bills"
+          title={t('viewMyBills')}
         >
           <svg
             className="w-6 h-6 flex-shrink-0"
@@ -317,7 +324,7 @@ function AppContent() {
             }`}
             onClick={() => setActiveTab('users')}
           >
-            Members
+            {t('peopleTab')}
           </button>
           <button
             className={`py-2 px-6 font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
@@ -327,7 +334,7 @@ function AppContent() {
             }`}
             onClick={() => setActiveTab('orders')}
           >
-            Orders
+            {t('ordersTab')}
           </button>
         </div>
 
@@ -407,16 +414,16 @@ function AppContent() {
             <button
               onClick={handleCreateNewBillWithReset}
               disabled={isCreatingNewBill}
-              className="bg-green-500 text-white px-4 sm:px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
+              className="bg-green-500 text-white px-4 sm:px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center justify-center gap-2 disabled:opacity-50 disabled:shadow-none text-sm sm:text-base"
             >
               {isCreatingNewBill ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white"></div>
-                  Creating...
+                  {t('creating')}
                 </>
               ) : (
                 <>
-                  Create New Bill
+                  {t('createNewBill')}
                 </>
               )}
             </button>
@@ -424,8 +431,8 @@ function AppContent() {
         </div>
 
         <footer className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400 border-t-2 border-black dark:border-white pt-4">
-          <p>© {new Date().getFullYear()} KraiJai. All rights reserved.</p>
-          <p className="mt-1">Made with 💖 by <a href="/"  target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-700">Futureboard</a></p>
+          <p>© {new Date().getFullYear()} KraiJai. {t('allRightsReserved')}</p>
+          <p className="mt-1">{t('madeWith')} <a href="/"  target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-700">Futureboard</a></p>
         </footer>
       </div>
 
@@ -433,44 +440,43 @@ function AppContent() {
       {showSaveConfirmModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
-            <h2 className="text-2xl font-bold mb-4">⚠️ Warning</h2>
-            <p className="mb-4">Are you sure you want to disable auto-save? Your saved data will be removed from your browser.</p>
+            <h2 className="text-2xl font-bold mb-4 text-red-600">{t('disableSave')}</h2>
+            <p className="mb-4">{t('disableSaveConfirm')}</p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={handleCancelSaveDisable}
                 className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 onClick={handleConfirmSaveDisable}
                 className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Disable Save
+                {t('confirm')}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {showDeleteConfirmModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
-            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ Delete Bill</h2>
-            <p className="mb-4">Are you sure you want to delete this bill? This action cannot be undone and will permanently remove all bill data.</p>
+            <h2 className="text-2xl font-bold mb-4 text-red-600">{t('deleteBill')}</h2>
+            <p className="mb-4">{t('deleteBillConfirm')}</p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => setShowDeleteConfirmModal(false)}
                 className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 onClick={handleDeleteBillWithReset}
                 className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Delete Bill
+                {t('deleteBill')}
               </button>
             </div>
           </div>

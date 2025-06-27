@@ -1,5 +1,6 @@
 import React from 'react';
 import { Person } from '../hooks/useBillManagement';
+import { useLanguage } from '@/lib/LanguageContext';
 
 interface PeopleTabProps {
   people: Person[];
@@ -48,6 +49,8 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
   handleSavePersonEdit,
   setEditingPerson,
 }) => {
+  const { t } = useLanguage();
+
   return (
     <div className="mb-6 space-y-4" id="bill-user-form">
       <div className="flex flex-col gap-4 bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
@@ -59,21 +62,21 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
               setNewName(e.target.value);
               setNameError('');
             }}
-            placeholder="Name"
+            placeholder={t('name')}
             className={`w-full border-2 ${nameError ? 'border-[#BE5103]' : 'border-black dark:border-white'} p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20`}
           />
           <input
             type="text"
             value={newPromptpay}
             onChange={(e) => setNewPromptpay(e.target.value)}
-            placeholder="Promptpay (optional)"
+            placeholder={t('promptpayOptional')}
             className="w-full border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
           />
           <button
             onClick={handleAddPerson}
             className="bg-[#829aff] text-white px-6 py-3 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out whitespace-nowrap"
           >
-            Add Person
+            {t('addPerson')}
           </button>
         </div>
         {nameError && (
@@ -95,13 +98,13 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
                 onClick={() => handleEditPerson(index)}
                 className="bg-[#829aff] text-white px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Edit
+                {t('edit')}
               </button>
               <button
                 onClick={() => handleRemovePerson(index)}
                 className="bg-red-500 text-white px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out"
               >
-                Remove
+                {t('delete')}
               </button>
             </div>
           </div>
@@ -109,15 +112,15 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
       </div>
 
       <div className="bg-yellow-100/80 dark:bg-yellow-900/80 p-6 rounded-lg border-2 border-black dark:border-white dark:text-white">
-        <h3 className="font-bold mb-3">📝 How to use:</h3>
+        <h3 className="font-bold mb-3">{t('usageInstructions')}</h3>
         <ol className="list-decimal list-inside space-y-2 text-sm">
-          <li>Add all people who are splitting the bill</li>
-          <li>Each person&apos;s name must be unique</li>
-          <li>You can add an optional Promptpay number for each person to make money transfers easier</li>
-          <li>Click &quot;Edit&quot; to modify a person&apos;s name or Promptpay number</li>
-          <li>You can remove people if they haven&apos;t been added to any orders</li>
-          <li>Use &quot;Create New Bill&quot; to start a fresh bill session</li>
-          <li>Your bill data is automatically saved as you make changes</li>
+          <li>{t('usageStep1')}</li>
+          <li>{t('usageStep2')}</li>
+          <li>{t('usageStep3')}</li>
+          <li>{t('usageStep4')}</li>
+          <li>{t('usageStep5')}</li>
+          <li>{t('usageStep6')}</li>
+          <li>{t('usageStep7')}</li>
         </ol>
       </div>
 
@@ -125,7 +128,7 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
       {editingPerson && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
-            <h2 className="text-2xl font-bold mb-4">Edit Person</h2>
+            <h2 className="text-2xl font-bold mb-4">{t('editData')}</h2>
             
             <div className="space-y-4">
               <div>
@@ -136,7 +139,7 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
                     setEditPersonName(e.target.value);
                     setEditPersonNameError('');
                   }}
-                  placeholder="Name"
+                  placeholder={t('name')}
                   className={`w-full border-2 ${editPersonNameError ? 'border-red-500' : 'border-black dark:border-white'} p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20`}
                 />
                 {editPersonNameError && (
@@ -149,7 +152,7 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
                   type="text"
                   value={editPersonPromptpay}
                   onChange={(e) => setEditPersonPromptpay(e.target.value)}
-                  placeholder="Promptpay (optional)"
+                  placeholder={t('promptpayOptional')}
                   className="w-full border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
                 />
               </div>
@@ -164,14 +167,14 @@ export const PeopleTab: React.FC<PeopleTabProps> = ({
                   }}
                   className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
                 >
-                  Cancel
+                  {t('cancel')}
                 </button>
                 <button
                   onClick={handleSavePersonEdit}
                   disabled={!editPersonName}
                   className="bg-[#829aff] text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none"
                 >
-                  Save Changes
+                  {t('save')}
                 </button>
               </div>
             </div>

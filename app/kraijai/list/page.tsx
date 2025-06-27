@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useUserStore } from '../../store/user.store';
 import { initLiff, isLoggedIn, login, getProfile } from '@/app/service/liff.service';
 import { updateOrCreateUser } from '@/app/service/user.service';
-import { getAllBillSessions, cleanupDuplicateSessionsForUser } from '@/app/service/bill.service';
+import { cleanupDuplicateSessionsForUser } from '@/app/service/bill.service';
 import { supabase } from '@/lib/supabaseClient';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
+import { useLanguage, LanguageSwitcher } from '@/lib/LanguageContext';
+import { ArrowLeft } from 'lucide-react';
+import { calculateTotalWithCharges, calculateVatAmount, calculateServiceChargeAmount } from '@/app/kraijai/app/utils/billUtils';
 
 interface BillSession {
   bill_id: string;
@@ -38,6 +41,11 @@ interface SharedBill {
   expires_at: string;
   updated_at: string;
   timestamp?: string;
+  // VAT and Service Charge settings
+  vatEnabled?: boolean;
+  vatPercent?: number;
+  serviceChargeEnabled?: boolean;
+  serviceChargePercent?: number;
 }
 
 interface BillWithData extends BillSession {
@@ -59,6 +67,8 @@ export default function KraiJaiList() {
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
   const [billToDelete, setBillToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const { t } = useLanguage();
 
   const initializeApp = useCallback(async () => {
     if (isInitialized) {
@@ -116,46 +126,85 @@ export default function KraiJaiList() {
     try {
       setLoading(true);
       
-      // Get all bill sessions for the user
-      const billSessions = await getAllBillSessions(lineUserId);
-      
-      if (!billSessions) {
+      // Get user ID from LINE user ID
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('line_user_id', lineUserId)
+        .single();
+
+      if (userError || !userData) {
+        console.error('User not found:', userError);
         setBills([]);
         return;
       }
 
-      // Fetch bill data for each session
-      const billsWithData: BillWithData[] = [];
-      
-      for (const session of billSessions) {
-        try {
-          const { data: billData, error } = await supabase
-            .from('shared_bills')
-            .select('*')
-            .eq('id', session.bill_id)
-            .single();
+      // Get all bill sessions for the user
+      const { data: billSessions, error: sessionsError } = await supabase
+        .from('bill_sessions')
+        .select('bill_id, is_active, created_at')
+        .eq('user_id', userData.id)
+        .order('created_at', { ascending: false });
 
-          if (error) {
-            console.error(`Error fetching bill ${session.bill_id}:`, error);
-            // Add session without data
-            billsWithData.push(session);
-          } else {
-            // Add session with data
-            billsWithData.push({
-              ...session,
-              billData
-            });
-          }
-        } catch (error) {
-          console.error(`Error fetching bill ${session.bill_id}:`, error);
-          billsWithData.push(session);
-        }
+      if (sessionsError) {
+        console.error('Error fetching bill sessions:', sessionsError);
+        toast.error('Failed to load bills');
+        setBills([]);
+        return;
       }
 
-      setBills(billsWithData);
+      if (!billSessions || billSessions.length === 0) {
+        setBills([]);
+        return;
+      }
+
+      // Get all bill IDs
+      const billIds = billSessions.map(session => session.bill_id);
+
+      // Fetch all bill data in a single query
+      const { data: billsData, error: billsError } = await supabase
+        .from('shared_bills')
+        .select('*')
+        .in('id', billIds);
+
+      if (billsError) {
+        console.error('Error fetching bills data:', billsError);
+        toast.error('Failed to load bills');
+        setBills([]);
+        return;
+      }
+
+      // Create a map of bill data for quick lookup
+      const billsDataMap = new Map();
+      billsData?.forEach(bill => {
+        billsDataMap.set(bill.id, bill);
+      });
+
+      // Combine session data with bill data
+      const transformedBills: BillWithData[] = billSessions.map(session => ({
+        bill_id: session.bill_id,
+        is_active: session.is_active,
+        created_at: session.created_at,
+        billData: billsDataMap.get(session.bill_id) ? {
+          id: billsDataMap.get(session.bill_id).id,
+          people: billsDataMap.get(session.bill_id).people || [],
+          orders: billsDataMap.get(session.bill_id).orders || [],
+          payment_info: billsDataMap.get(session.bill_id).payment_info,
+          expires_at: billsDataMap.get(session.bill_id).expires_at,
+          updated_at: billsDataMap.get(session.bill_id).updated_at,
+          timestamp: billsDataMap.get(session.bill_id).timestamp,
+          vatEnabled: billsDataMap.get(session.bill_id).vat_enabled,
+          vatPercent: billsDataMap.get(session.bill_id).vat_percent,
+          serviceChargeEnabled: billsDataMap.get(session.bill_id).service_charge_enabled,
+          serviceChargePercent: billsDataMap.get(session.bill_id).service_charge_percent
+        } : undefined
+      }));
+
+      setBills(transformedBills);
     } catch (error) {
       console.error('Error loading user bills:', error);
       toast.error('Failed to load bills');
+      setBills([]);
     } finally {
       setLoading(false);
     }
@@ -169,8 +218,10 @@ export default function KraiJaiList() {
     return new Intl.NumberFormat('en-US').format(num);
   };
 
-  const calculateTotalAmount = (orders: any[]) => {
-    return orders.reduce((sum, order) => sum + (order.value || 0), 0);
+  const calculateTotalAmount = (orders: any[], vatEnabled: boolean = false, vatPercent: number = 7, serviceChargeEnabled: boolean = false, serviceChargePercent: number = 10) => {
+    const subtotal = orders.reduce((sum, order) => sum + (order.value || 0), 0);
+    const total = calculateTotalWithCharges(subtotal, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent);
+    return Math.round(total);
   };
 
   const formatDate = (dateString: string) => {
@@ -242,7 +293,7 @@ export default function KraiJaiList() {
       <div className="min-h-screen flex items-center justify-center text-xl bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
-          <p>Loading...</p>
+          <p>{t('loading')}</p>
         </div>
       </div>
     );
@@ -251,16 +302,22 @@ export default function KraiJaiList() {
   return (
     <div className="min-h-screen bg-[#FBFFE9] text-gray-800 dark:bg-gray-900 dark:text-gray-100">
       <div className="max-w-6xl mx-auto p-4 md:p-8">
+        {/* Language Switcher */}
+        <LanguageSwitcher />
+
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-3xl md:text-4xl font-bold font-mono">My Bills</h1>
-            <Link
-              href="/kraijai/app"
-              className="bg-[#829aff] text-white px-4 py-2 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono"
-            >
-              Create New Bill
-            </Link>
+            <div className="flex-1"></div>
+            <h1 className="text-3xl md:text-4xl font-bold font-mono text-center flex-1">{t('viewMyBills')}</h1>
+            <div className="flex-1 flex justify-end">
+              <Link
+                href="/kraijai/app"
+                className="bg-[#829aff] text-white px-4 py-2 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono"
+              >
+                {t('createNewBill')}
+              </Link>
+            </div>
           </div>
           
           {user && (
@@ -286,20 +343,20 @@ export default function KraiJaiList() {
         {loading ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
-            <span className="text-xl font-mono">Loading bills...</span>
+            <span className="text-xl font-mono">{t('loading')} bills...</span>
           </div>
         ) : bills.length === 0 ? (
           <div className="text-center py-12">
             <div className="bg-white/80 dark:bg-gray-800 p-8 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black]">
-              <h3 className="text-2xl font-bold mb-4">No bills found</h3>
+              <h3 className="text-2xl font-bold mb-4">{t('noBillsFound')}</h3>
               <p className="text-gray-600 dark:text-gray-300 mb-6">
-                You haven't created any bills yet. Start by creating your first bill!
+                {t('noBillsDescription')}
               </p>
               <Link
                 href="/kraijai/app"
                 className="bg-[#829aff] text-white px-6 py-3 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono"
               >
-                Create Your First Bill
+                {t('createFirstBill')}
               </Link>
             </div>
           </div>
@@ -339,17 +396,58 @@ export default function KraiJaiList() {
                     
                     <div className="space-y-3 mb-4">
                       <div className="flex justify-between text-sm">
-                        <span>People:</span>
+                        <span>{t('people')}</span>
                         <span className="font-bold">{bill.billData.people.length}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span>Orders:</span>
+                        <span>{t('orders')}</span>
                         <span className="font-bold">{bill.billData.orders.length}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span>Total:</span>
+                        <span>{t('subtotal')}</span>
+                        <span className="font-bold">
+                          {formatNumber(Math.round(bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0)))} THB
+                        </span>
+                      </div>
+                      {bill.billData.serviceChargeEnabled && (
+                        <div className="flex justify-between text-sm">
+                          <span>{t('serviceCharge')} ({bill.billData.serviceChargePercent || 10}%)</span>
+                          <span className="font-bold">
+                            {formatNumber(Math.round(calculateServiceChargeAmount(
+                              bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
+                              bill.billData.serviceChargeEnabled,
+                              bill.billData.serviceChargePercent || 10
+                            )))} THB
+                          </span>
+                        </div>
+                      )}
+                      {bill.billData.vatEnabled && (
+                        <div className="flex justify-between text-sm">
+                          <span>{t('vat')} ({bill.billData.vatPercent || 7}%)</span>
+                          <span className="font-bold">
+                            {formatNumber(Math.round(calculateVatAmount(
+                              bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
+                              bill.billData.vatEnabled,
+                              bill.billData.vatPercent || 7,
+                              calculateServiceChargeAmount(
+                                bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
+                                bill.billData.serviceChargeEnabled || false,
+                                bill.billData.serviceChargePercent || 10
+                              )
+                            )))} THB
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-sm border-t pt-2">
+                        <span className="font-bold">{t('total')}</span>
                         <span className="font-bold text-lg">
-                          {formatNumber(calculateTotalAmount(bill.billData.orders))} THB
+                          {formatNumber(calculateTotalAmount(
+                            bill.billData.orders,
+                            bill.billData.vatEnabled || false,
+                            bill.billData.vatPercent || 7,
+                            bill.billData.serviceChargeEnabled || false,
+                            bill.billData.serviceChargePercent || 10
+                          ))} THB
                         </span>
                       </div>
                     </div>
@@ -455,7 +553,8 @@ export default function KraiJaiList() {
             href="/kraijai"
             className="text-[#829aff] hover:underline font-mono"
           >
-            ← Back to KraiJai
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            {t('back')} to KraiJai
           </Link>
         </div>
       </div>
@@ -464,8 +563,8 @@ export default function KraiJaiList() {
       {showDeleteConfirmModal && billToDelete && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white/80 dark:bg-gray-800 p-6 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] max-w-lg w-full">
-            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ Delete Bill</h2>
-            <p className="mb-4">Are you sure you want to delete this bill? This action cannot be undone and will permanently remove all bill data.</p>
+            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ {t('deleteBill')}</h2>
+            <p className="mb-4">{t('deleteBillConfirm')}</p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => {
@@ -474,14 +573,14 @@ export default function KraiJaiList() {
                 }}
                 className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all duration-150 ease-in-out"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 onClick={() => handleDeleteBill(billToDelete)}
                 disabled={isDeleting}
                 className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isDeleting ? 'Deleting...' : 'Delete Bill'}
+                {isDeleting ? 'Deleting...' : t('delete')}
               </button>
             </div>
           </div>
