@@ -173,7 +173,7 @@ export default function GroupBillComingSoon() {
               href="/kraijai/list"
               className="bg-green-500 text-white p-4 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono text-center font-bold"
             >
-              View My Bills
+              My Bills
             </Link>
           </div>
         </div>
