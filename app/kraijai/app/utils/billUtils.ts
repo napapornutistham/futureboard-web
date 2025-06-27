@@ -125,37 +125,17 @@ export const calculatePaymentDetails = (
     ...calculatePersonBalanceWithCharges(person.name, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent)
   }));
 
-  // Calculate total amount that should be paid by each person
-  const totalAmount = orders.reduce((sum, order) => sum + order.value, 0);
-  const serviceChargeAmount = calculateServiceChargeAmount(totalAmount, serviceChargeEnabled, serviceChargePercent);
-  const vatAmount = calculateVatAmount(totalAmount, vatEnabled, vatPercent, serviceChargeAmount);
-  const totalWithCharges = totalAmount + serviceChargeAmount + vatAmount;
-  
-  // Calculate what each person should pay (equal split)
-  const amountPerPerson = totalWithCharges / people.length;
-
   const debtors = balances.filter(p => p.balance < 0).sort((a, b) => a.balance - b.balance);
   const creditors = balances.filter(p => p.balance > 0).sort((a, b) => b.balance - a.balance);
 
   const payments = [];
   
-  // If there's only one creditor and multiple debtors, distribute evenly
-  if (creditors.length === 1 && debtors.length > 1) {
+  // If there's only one creditor, each debtor pays their actual debt amount
+  if (creditors.length === 1) {
     const creditor = creditors[0];
-    const totalDebt = debtors.reduce((sum, debtor) => sum + Math.abs(debtor.balance), 0);
-    const equalAmount = Math.round(totalDebt / debtors.length);
     
-    // Calculate the remainder to distribute
-    const totalRounded = equalAmount * debtors.length;
-    const remainder = totalDebt - totalRounded;
-    
-    debtors.forEach((debtor, index) => {
-      let paymentAmount = equalAmount;
-      // Add the remainder to the last debtor if there is one
-      if (index === debtors.length - 1 && remainder !== 0) {
-        paymentAmount += remainder;
-      }
-      
+    debtors.forEach((debtor) => {
+      const paymentAmount = Math.abs(debtor.balance);
       if (paymentAmount > 0) {
         payments.push({
           from: debtor.name,
@@ -165,7 +145,7 @@ export const calculatePaymentDetails = (
       }
     });
   } else {
-    // Use the original logic for more complex scenarios
+    // Use the original logic for more complex scenarios with multiple creditors
     const remainingCreditorBalances = creditors.map(c => ({ ...c }));
 
     for (const debtor of debtors) {
