@@ -178,7 +178,7 @@ const translations: Record<Language, Translations> = {
     appTitle: 'KraiJai',
     peopleTab: 'รายชื่อ',
     ordersTab: 'รายการ',
-    viewMyBills: 'ดูบิลของฉัน',
+    viewMyBills: 'บิลของฉัน',
     createNewBill: 'สร้างบิลใหม่',
     creating: 'กำลังสร้าง...',
     madeWith: 'สร้างด้วย 💖 โดย',
