@@ -8,6 +8,7 @@ import { useBillStore } from '@/app/store/bill.store';
 import { useUserStore } from '@/app/store/user.store';
 import { initLiff, isLoggedIn, login, getProfile, sendMessage, checkLiffEnvironment, waitForLiffReady } from '@/app/service/liff.service';
 import { updateOrCreateUser } from '@/app/service/user.service';
+import { formatNumber, calculatePersonBalanceWithCharges, calculatePaymentDetails, calculateVatAmount, calculateServiceChargeAmount, calculateTotalWithCharges, generateBillMessage } from '@/app/kraijai/app/utils/billUtils';
 
 const BASE_URL = process.env.NODE_ENV === 'development' ? '/kraijai' : '';
 
@@ -38,6 +39,11 @@ interface ShareData {
   totalAmount: number;
   timestamp: number;
   updated_at: string;
+  // VAT and Service Charge settings
+  vatEnabled?: boolean;
+  vatPercent?: number;
+  serviceChargeEnabled?: boolean;
+  serviceChargePercent?: number;
 }
 
 interface PaymentDetail {
@@ -45,12 +51,6 @@ interface PaymentDetail {
   to: string;
   amount: number;
 }
-
-const formatNumber = (num: number) => {
-  return new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: 0
-  }).format(Math.round(num));
-};
 
 function calculateTotalAmount(orders: Order[]): number {
   return orders.reduce((sum, order) => sum + order.value, 0);
@@ -76,39 +76,6 @@ function calculatePersonalSummary(person: string, orders: Order[]): Person {
     balance: paid - owes,
     promptpay: undefined
   };
-}
-
-function calculatePaymentDetails(people: Person[]): PaymentDetail[] {
-  const payments: PaymentDetail[] = [];
-  const sortedPeople = [...people].sort((a, b) => b.balance - a.balance);
-  
-  let i = 0;
-  let j = sortedPeople.length - 1;
-  
-  while (i < j) {
-    const creditor = sortedPeople[i];
-    const debtor = sortedPeople[j];
-    
-    if (creditor.balance <= 0 || debtor.balance >= 0) break;
-    
-    const amount = Math.min(creditor.balance, -debtor.balance);
-    
-    if (amount > 0) {
-      payments.push({
-        from: debtor.name,
-        to: creditor.name,
-        amount
-      });
-    }
-    
-    creditor.balance -= amount;
-    debtor.balance += amount;
-    
-    if (creditor.balance === 0) i++;
-    if (debtor.balance === 0) j--;
-  }
-  
-  return payments;
 }
 
 export default function SharedBill() {
@@ -190,51 +157,16 @@ export default function SharedBill() {
         return;
       }
 
-      // Calculate bill summary
-      const totalAmount = calculateTotalAmount(shareData.orders);
-      const peopleWithCalculatedValues = shareData.people.map((person: Person) => {
-        const calculations = calculatePersonalSummary(person.name, shareData.orders);
-        return {
-          name: person.name,
-          paid: calculations.paid,
-          owes: calculations.owes,
-          balance: calculations.balance
-        };
-      });
-
-      const paymentDetails = calculatePaymentDetails(peopleWithCalculatedValues);
-
-      // Create message content
-      let messageText = `🍽️ Bill Summary\n\n`;
-      messageText += `Total Amount: ${formatNumber(totalAmount)} THB\n`;
-      messageText += `Number of Orders: ${shareData.orders.length}\n`;
-      messageText += `Number of People: ${shareData.people.length}\n\n`;
-
-      messageText += `📋 Orders:\n`;
-      shareData.orders.forEach((order: Order, index: number) => {
-        messageText += `${index + 1}. ${order.name} - ${formatNumber(order.value)} THB\n`;
-        messageText += `   Split between: ${order.selectedPeople.join(', ')}\n`;
-        messageText += `   Paid by: ${order.payer}\n\n`;
-      });
-
-      messageText += `💰 Individual Balances:\n`;
-      peopleWithCalculatedValues.forEach(person => {
-        messageText += `${person.name}:\n`;
-        messageText += `  Paid: ${formatNumber(person.paid)} THB\n`;
-        messageText += `  Owes: ${formatNumber(person.owes)} THB\n`;
-        messageText += `  Balance: ${formatNumber(person.balance)} THB\n\n`;
-      });
-
-      if (paymentDetails.length > 0) {
-        messageText += `💸 Payment Instructions:\n`;
-        paymentDetails.forEach((payment, index) => {
-          messageText += `${index + 1}. ${payment.from} → ${payment.to}: ${formatNumber(payment.amount)} THB\n`;
-        });
-      } else {
-        messageText += `✅ All payments are settled!\n`;
-      }
-
-      messageText += `\n📱 View full bill: ${window.location.origin}/kraijai/share/${params.id}`;
+      // Generate bill message using the utility function
+      const messageText = generateBillMessage(
+        shareData.orders,
+        shareData.people,
+        params.id as string,
+        shareData.vatEnabled ?? false,
+        shareData.vatPercent ?? 7,
+        shareData.serviceChargeEnabled ?? false,
+        shareData.serviceChargePercent ?? 10
+      );
 
       console.log('Attempting to share bill with message:', messageText);
 
@@ -394,7 +326,17 @@ export default function SharedBill() {
 
         const data = await response.json();
         console.log(data);
-        setShareData(data);
+        
+        // Map snake_case database columns to camelCase for frontend
+        const mappedData = {
+          ...data,
+          vatEnabled: data.vat_enabled,
+          vatPercent: data.vat_percent,
+          serviceChargeEnabled: data.service_charge_enabled,
+          serviceChargePercent: data.service_charge_percent
+        };
+        
+        setShareData(mappedData);
         
         // Check if current user is the owner using bill store
         setIsOwner(billId === params.id);
@@ -468,7 +410,14 @@ export default function SharedBill() {
 
   const totalAmount = calculateTotalAmount(shareData.orders);
   const peopleWithCalculatedValues = shareData.people.map((person: Person) => {
-    const calculations = calculatePersonalSummary(person.name, shareData.orders);
+    const calculations = calculatePersonBalanceWithCharges(
+      person.name, 
+      shareData.orders, 
+      shareData.vatEnabled ?? false, 
+      shareData.vatPercent ?? 7, 
+      shareData.serviceChargeEnabled ?? false, 
+      shareData.serviceChargePercent ?? 10
+    );
     return {
       name: person.name,
       paid: calculations.paid,
@@ -477,6 +426,27 @@ export default function SharedBill() {
       promptpay: person.promptpay
     };
   });
+
+  // Calculate totals with charges
+  const subtotal = shareData.orders.reduce((sum, order) => sum + order.value, 0);
+  const serviceChargeAmount = calculateServiceChargeAmount(
+    subtotal, 
+    shareData.serviceChargeEnabled ?? false, 
+    shareData.serviceChargePercent ?? 10
+  );
+  const vatAmount = calculateVatAmount(
+    subtotal, 
+    shareData.vatEnabled ?? false, 
+    shareData.vatPercent ?? 7, 
+    serviceChargeAmount
+  );
+  const totalWithCharges = calculateTotalWithCharges(
+    subtotal,
+    shareData.vatEnabled ?? false,
+    shareData.vatPercent ?? 7,
+    shareData.serviceChargeEnabled ?? false,
+    shareData.serviceChargePercent ?? 10
+  );
 
   return (
     <div className="w-full max-w-[1200px] mx-auto p-4 md:p-8 font-mono bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
@@ -537,65 +507,208 @@ export default function SharedBill() {
       {/* Summary */}
       <div className="bg-white/80 dark:bg-[#FBFFE9] p-4 md:p-6 border-4 border-black rounded-md shadow-[8px_8px_0px_0px_black] dark:shadow-[8px_8px_0px_0px_white] text-black">
         <h2 className="font-bold text-xl mb-4">Final Summary</h2>
-        <p className="font-bold text-lg border-b-2 border-black pb-2 mb-4">
-          Total Bill: {formatNumber(totalAmount)} THB
-        </p>
         
-        <div className="space-y-4">
-          {peopleWithCalculatedValues.map((person: Person) => (
-            <div key={person.name} className="border-b border-black py-2">
-              <p className="font-bold">{person.name}</p>
-              {person.promptpay && (
-                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                  <span>PromptPay: {person.promptpay}</span>
-                  <button
-                    onClick={() => handleCopyPromptpay(person.promptpay!)}
-                    className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                    title="Copy PromptPay number"
-                  >
-                    {copiedPromptpay === person.promptpay ? (
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-green-500" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    ) : (
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
-                        <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <p>Paid: {formatNumber(person.paid)} THB</p>
-                <p>Owes: {formatNumber(person.owes)} THB</p>
-              </div>
-              <p className={`font-bold ${person.balance >= 0 ? 'text-green-900 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                Balance: {formatNumber(person.balance)} THB
-                ({person.balance >= 0 ? 'to receive' : 'to pay'})
-              </p>
+        {/* Bill Totals - Mobile Optimized */}
+        <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border-2 border-black">
+          <h3 className="font-bold text-lg mb-3 text-center">💰 Bill Totals</h3>
+          <div className="space-y-2 text-sm md:text-base">
+            <div className="flex justify-between items-center py-1 border-b border-gray-300">
+              <span>Subtotal:</span>
+              <span className="font-bold">{formatNumber(subtotal)} THB</span>
             </div>
-          ))}
+            {shareData.serviceChargeEnabled && (
+              <div className="flex justify-between items-center py-1 border-b border-gray-300">
+                <span>Service Charge ({shareData.serviceChargePercent}%):</span>
+                <span>{formatNumber(serviceChargeAmount)} THB</span>
+              </div>
+            )}
+            {shareData.vatEnabled && (
+              <div className="flex justify-between items-center py-1 border-b border-gray-300">
+                <span>VAT ({shareData.vatPercent}%):</span>
+                <span>{formatNumber(vatAmount)} THB</span>
+              </div>
+            )}
+            <div className="flex justify-between items-center py-2 bg-blue-50 dark:bg-blue-900/20 rounded px-2">
+              <span className="font-bold text-lg">Total Bill:</span>
+              <span className="font-bold text-lg text-blue-600 dark:text-blue-400">{formatNumber(totalWithCharges)} THB</span>
+            </div>
+          </div>
         </div>
 
-        {/* Payment Instructions */}
+        {/* Individual Balances - Mobile Optimized with Search */}
+        <div className="mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-2">
+            <h3 className="font-bold text-lg">👥 Individual Balances</h3>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search people..."
+                className="w-full sm:w-48 px-3 py-2 text-sm border-2 border-black rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={(e) => {
+                  const searchTerm = e.target.value.toLowerCase();
+                  const personElements = document.querySelectorAll('[data-person-name]');
+                  personElements.forEach((el) => {
+                    const personName = el.getAttribute('data-person-name')?.toLowerCase() || '';
+                    if (personName.includes(searchTerm)) {
+                      (el as HTMLElement).style.display = 'block';
+                    } else {
+                      (el as HTMLElement).style.display = 'none';
+                    }
+                  });
+                }}
+              />
+              <svg className="absolute right-2 top-2.5 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="grid gap-3">
+            {peopleWithCalculatedValues.map((person: Person) => {
+              const { paid, owes, vatAmount, serviceChargeAmount, totalOwes, balance } = calculatePersonBalanceWithCharges(
+                person.name, 
+                shareData.orders, 
+                shareData.vatEnabled ?? false, 
+                shareData.vatPercent ?? 7, 
+                shareData.serviceChargeEnabled ?? false, 
+                shareData.serviceChargePercent ?? 10
+              );
+              
+              return (
+                <div 
+                  key={person.name} 
+                  data-person-name={person.name}
+                  className="bg-white dark:bg-gray-800 p-4 rounded-lg border-2 border-black shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all"
+                >
+                  {/* Person Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3">
+                    <h4 className="font-bold text-lg text-blue-600 dark:text-blue-400">{person.name}</h4>
+                    <div className={`px-3 py-1 rounded-full text-sm font-bold ${
+                      balance >= 0 
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
+                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                    }`}>
+                      {balance >= 0 ? '💰 To Receive' : '💸 To Pay'}
+                    </div>
+                  </div>
+
+                  {/* PromptPay Section */}
+                  {person.promptpay && (
+                    <div className="mb-3 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded border border-yellow-200 dark:border-yellow-700">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">PromptPay: {person.promptpay}</span>
+                        <button
+                          onClick={() => handleCopyPromptpay(person.promptpay!)}
+                          className="p-1 rounded hover:bg-yellow-200 dark:hover:bg-yellow-800 transition-colors"
+                          title="Copy PromptPay number"
+                        >
+                          {copiedPromptpay === person.promptpay ? (
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          ) : (
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                              <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+                              <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Financial Summary */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div className="space-y-1">
+                      <div className="flex justify-between">
+                        <span>Paid:</span>
+                        <span className="font-medium text-green-600 dark:text-green-400">{formatNumber(paid)} THB</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Owes:</span>
+                        <span className="font-medium text-red-600 dark:text-red-400">{formatNumber(owes)} THB</span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-1">
+                      {shareData.serviceChargeEnabled && (
+                        <div className="flex justify-between">
+                          <span>Service Charge:</span>
+                          <span className="font-medium">{formatNumber(serviceChargeAmount)} THB</span>
+                        </div>
+                      )}
+                      {shareData.vatEnabled && (
+                        <div className="flex justify-between">
+                          <span>VAT:</span>
+                          <span className="font-medium">{formatNumber(vatAmount)} THB</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-bold">
+                        <span>Total Owes:</span>
+                        <span className="text-red-600 dark:text-red-400">{formatNumber(totalOwes)} THB</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Final Balance */}
+                  <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-700 rounded border-2 border-black">
+                    <div className="text-center">
+                      <span className="text-sm font-medium">Final Balance:</span>
+                      <div className={`text-xl font-bold ${balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                        {formatNumber(balance)} THB
+                      </div>
+                      <span className="text-xs text-gray-600 dark:text-gray-400">
+                        {balance >= 0 ? 'This person should receive money' : 'This person should pay money'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Payment Instructions - Mobile Optimized */}
         <div className="mt-6">
-          <h3 className="font-bold text-lg mb-3">Payment Instructions</h3>
+          <h3 className="font-bold text-lg mb-3">💸 Payment Instructions</h3>
           {(() => {
-            const paymentDetails = calculatePaymentDetails([...peopleWithCalculatedValues]);
+            const paymentDetails = calculatePaymentDetails(
+              shareData.people, 
+              shareData.orders, 
+              shareData.vatEnabled ?? false, 
+              shareData.vatPercent ?? 7, 
+              shareData.serviceChargeEnabled ?? false, 
+              shareData.serviceChargePercent ?? 10
+            );
             if (paymentDetails.length === 0) {
-              return <p className="font-bold text-blue-800 dark:text-blue-400">All payments are settled!</p>;
+              return (
+                <div className="text-center p-6 bg-green-50 dark:bg-green-900/20 rounded-lg border-2 border-green-200 dark:border-green-700">
+                  <div className="text-4xl mb-2">✅</div>
+                  <p className="font-bold text-green-800 dark:text-green-200 text-lg">All payments are settled!</p>
+                  <p className="text-sm text-green-600 dark:text-green-300">No money transfers needed</p>
+                </div>
+              );
             }
             return (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {paymentDetails.map((payment, index) => (
-                  <div key={index} className="bg-white/80 dark:bg-[#FBFFE9] p-3 rounded-md border-2 border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] text-black">
-                    <p className="font-bold">
-                      {payment.from} should pay {payment.to}
-                    </p>
-                    <p className="text-lg">
-                      Amount: {formatNumber(payment.amount)} THB
-                    </p>
+                  <div key={index} className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 rounded-lg border-2 border-black shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white]">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Payment #{index + 1}</span>
+                      <span className="text-xs bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded-full">Required</span>
+                    </div>
+                    <div className="text-center">
+                      <div className="flex items-center justify-center gap-2 mb-2">
+                        <span className="font-bold text-lg">{payment.from}</span>
+                        <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                        <span className="font-bold text-lg">{payment.to}</span>
+                      </div>
+                      <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        {formatNumber(payment.amount)} THB
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>

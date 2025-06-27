@@ -21,7 +21,11 @@ import type { UserStore } from '../../../store/user.store';
 export const useBillInitialization = (
   setPeople?: (people: any[]) => void,
   setOrders?: (orders: any[]) => void,
-  setPaymentInfo?: (paymentInfo: any) => void
+  setPaymentInfo?: (paymentInfo: any) => void,
+  setVatEnabled?: (enabled: boolean) => void,
+  setVatPercent?: (percent: number) => void,
+  setServiceChargeEnabled?: (enabled: boolean) => void,
+  setServiceChargePercent?: (percent: number) => void
 ) => {
   const [liffReady, setLiffReady] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -130,16 +134,25 @@ export const useBillInitialization = (
         const data = await response.json();
         console.log('Loaded bill data:', data);
         
-        if (data && (data.people || data.orders)) {
+        // Map snake_case database columns to camelCase for frontend
+        const mappedData = {
+          ...data,
+          vatEnabled: data.vat_enabled,
+          vatPercent: data.vat_percent,
+          serviceChargeEnabled: data.service_charge_enabled,
+          serviceChargePercent: data.service_charge_percent
+        };
+        
+        if (mappedData && (mappedData.people || mappedData.orders)) {
           // Update the state with loaded data
           if (setPeople) {
-            setPeople(data.people || []);
+            setPeople(mappedData.people || []);
           }
           if (setOrders) {
-            setOrders(data.orders || []);
+            setOrders(mappedData.orders || []);
           }
           if (setPaymentInfo) {
-            setPaymentInfo(data.payment_info || {
+            setPaymentInfo(mappedData.payment_info || {
               accountName: '',
               promptpay: '',
               fullName: '',
@@ -147,8 +160,22 @@ export const useBillInitialization = (
             });
           }
           
+          // Load VAT and Service Charge settings
+          if (setVatEnabled) {
+            setVatEnabled(mappedData.vatEnabled ?? true);
+          }
+          if (setVatPercent) {
+            setVatPercent(mappedData.vatPercent ?? 7);
+          }
+          if (setServiceChargeEnabled) {
+            setServiceChargeEnabled(mappedData.serviceChargeEnabled ?? true);
+          }
+          if (setServiceChargePercent) {
+            setServiceChargePercent(mappedData.serviceChargePercent ?? 10);
+          }
+          
           // Set empty state based on loaded data
-          const isEmpty = isBillEmpty(data.people || [], data.orders || []);
+          const isEmpty = isBillEmpty(mappedData.people || [], mappedData.orders || []);
           setIsCurrentBillEmpty(isEmpty);
           
           console.log('Bill data loaded successfully');

@@ -101,6 +101,14 @@ function AppContent() {
     handleSubmitBill,
     handleSave,
     resetForm,
+    vatEnabled,
+    setVatEnabled,
+    vatPercent,
+    setVatPercent,
+    serviceChargeEnabled,
+    setServiceChargeEnabled,
+    serviceChargePercent,
+    setServiceChargePercent,
   } = useBillManagement();
 
   // Use initialization hook with the setter functions
@@ -119,7 +127,15 @@ function AppContent() {
     handleCreateNewBill,
     handleDeleteBill,
     handleEditBill,
-  } = useBillInitialization(setPeople, setOrders, setPaymentInfo);
+  } = useBillInitialization(
+    setPeople,
+    setOrders,
+    setPaymentInfo,
+    setVatEnabled,
+    setVatPercent,
+    setServiceChargeEnabled,
+    setServiceChargePercent
+  );
 
   // Track if current bill is empty
   useEffect(() => {
@@ -145,7 +161,7 @@ function AppContent() {
     // Debounce the update operation
     const timeoutId = setTimeout(updateBillData, 1000);
     return () => clearTimeout(timeoutId);
-  }, [people, orders, paymentInfo, currentBillId, handleSave, user?.userId, clearBillId]);
+  }, [people, orders, paymentInfo, currentBillId, handleSave, user?.userId, clearBillId, setIsSaveEnabled]);
 
   // Handle copy link
   const handleCopyLink = useCallback(async () => {
@@ -273,15 +289,14 @@ function AppContent() {
         {/* Sticky View My Bills Button */}
         <Link
           href="/kraijai/list"
-          className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black"
-          aria-label="View My Bills"
+           className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black flex items-center justify-center"
           title="View My Bills"
         >
           <svg
-            className="w-6 h-6"
+            className="w-6 h-6 flex-shrink-0"
             fill="none"
             stroke="currentColor"
-            viewBox="0 0 24 20"
+            viewBox="0 0 24 24"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
@@ -376,6 +391,14 @@ function AppContent() {
             handleSubmitBill={handleSubmitBillWrapper}
             showCopied={showCopied}
             currentBillId={currentBillId}
+            vatEnabled={vatEnabled}
+            setVatEnabled={setVatEnabled}
+            vatPercent={vatPercent}
+            setVatPercent={setVatPercent}
+            serviceChargeEnabled={serviceChargeEnabled}
+            setServiceChargeEnabled={setServiceChargeEnabled}
+            serviceChargePercent={serviceChargePercent}
+            setServiceChargePercent={setServiceChargePercent}
           />
         )}
 
@@ -397,17 +420,6 @@ function AppContent() {
                 </>
               )}
             </button>
-            {currentBillId && (
-              <button
-                onClick={() => setShowDeleteConfirmModal(true)}
-                className="bg-red-500 text-white px-4 sm:px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out flex items-center justify-center gap-2 text-sm sm:text-base"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-                Delete Bill
-              </button>
-            )}
           </div>
         </div>
 

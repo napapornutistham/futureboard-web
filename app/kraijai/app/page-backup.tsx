@@ -271,7 +271,7 @@ function AppContent() {
         {/* Sticky View My Bills Button */}
         <Link
           href="/kraijai/list"
-          className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black"
+          className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black flex items-center justify-center"
           aria-label="View My Bills"
           title="View My Bills"
         >

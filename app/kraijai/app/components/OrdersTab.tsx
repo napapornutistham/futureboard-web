@@ -1,6 +1,6 @@
 import React from 'react';
 import { Person, Order } from '../hooks/useBillManagement';
-import { formatNumber, calculatePersonBalance, calculatePaymentDetails } from '../utils/billUtils';
+import { formatNumber, calculatePersonBalanceWithCharges, calculatePaymentDetails, calculateVatAmount, calculateServiceChargeAmount, calculateTotalWithCharges } from '../utils/billUtils';
 
 interface OrdersTabProps {
   people: Person[];
@@ -41,6 +41,14 @@ interface OrdersTabProps {
   handleSubmitBill: () => void;
   showCopied: boolean;
   currentBillId: string | null;
+  vatEnabled: boolean;
+  setVatEnabled: (enabled: boolean) => void;
+  vatPercent: number;
+  setVatPercent: (percent: number) => void;
+  serviceChargeEnabled: boolean;
+  setServiceChargeEnabled: (enabled: boolean) => void;
+  serviceChargePercent: number;
+  setServiceChargePercent: (percent: number) => void;
 }
 
 export const OrdersTab: React.FC<OrdersTabProps> = ({
@@ -76,6 +84,14 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
   handleSubmitBill,
   showCopied,
   currentBillId,
+  vatEnabled,
+  setVatEnabled,
+  vatPercent,
+  setVatPercent,
+  serviceChargeEnabled,
+  setServiceChargeEnabled,
+  serviceChargePercent,
+  setServiceChargePercent,
 }) => {
   return (
     <div className="mb-6 space-y-4" id="bill-order-form">
@@ -156,7 +172,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
           disabled={!newOrder || !newOrderValue || selectedPeople.length === 0 || !selectedPayer}
           className="w-full bg-[#829aff] text-white px-6 py-3 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none"
         >
-          Add Order
+          { people.length === 0 ? 'เพิ่ม user ก่อนนะ' : 'Add Order' }
         </button>
       </div>
 
@@ -231,29 +247,151 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
             <span>Total Orders:</span>
             <span>{formatNumber(orders.reduce((sum, order) => sum + order.value, 0))} THB</span>
           </p>
-          <div className="mt-4 space-y-3">
-            {people.map((person) => {
-              const { paid, owes, balance } = calculatePersonBalance(person.name, orders);
-              return (
-                <div key={person.name} className="font-mono flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-black py-3 gap-2">
-                  <span className="break-words">{person.name}</span>
-                  <div className="text-right text-sm sm:text-base">
-                    <div>Paid: {formatNumber(paid)} THB</div>
-                    <div>Owes: {formatNumber(owes)} THB</div>
-                    <div className={balance >= 0 ? 'text-green-900 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
-                      Balance: {formatNumber(balance)} THB
-                    </div>
-                  </div>
+
+          {/* VAT and Service Charge Section */}
+          <div className="mt-4 space-y-4 border-b-2 border-black pb-4">
+            <h3 className="font-bold text-base sm:text-lg">Additional Charges</h3>
+            
+            {/* Service Charge Section */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white/50 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={serviceChargeEnabled}
+                  onChange={(e) => setServiceChargeEnabled(e.target.checked)}
+                  className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                />
+                <label className="font-bold text-sm sm:text-base">Service Charge</label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  value={serviceChargePercent}
+                  onChange={(e) => setServiceChargePercent(Number(e.target.value))}
+                  disabled={!serviceChargeEnabled}
+                  className="w-16 sm:w-20 border-2 border-black dark:border-white p-2 rounded bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 disabled:opacity-50"
+                />
+                <span className="text-sm sm:text-base">%</span>
+              </div>
+              <div className="flex-1 text-right">
+                <span className="font-mono text-sm sm:text-base">
+                  {serviceChargeEnabled ? formatNumber(calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)) : '0'} THB
+                </span>
+              </div>
+            </div>
+
+            {/* VAT Section */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white/50 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={vatEnabled}
+                  onChange={(e) => setVatEnabled(e.target.checked)}
+                  className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                />
+                <label className="font-bold text-sm sm:text-base">VAT (on food + service charge)</label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  value={vatPercent}
+                  onChange={(e) => setVatPercent(Number(e.target.value))}
+                  disabled={!vatEnabled}
+                  className="w-16 sm:w-20 border-2 border-black dark:border-white p-2 rounded bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 disabled:opacity-50"
+                />
+                <span className="text-sm sm:text-base">%</span>
+              </div>
+              <div className="flex-1 text-right">
+                <span className="font-mono text-sm sm:text-base">
+                  {vatEnabled ? formatNumber(calculateVatAmount(
+                    orders.reduce((sum, order) => sum + order.value, 0), 
+                    vatEnabled, 
+                    vatPercent, 
+                    calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                  )) : '0'} THB
+                </span>
+              </div>
+            </div>
+
+            {/* Total with Charges */}
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-3 bg-[#829aff]/20 dark:bg-[#829aff]/20 rounded-lg border-2 border-[#829aff]">
+              <span className="font-bold text-base sm:text-lg">Total with Charges:</span>
+              <span className="font-bold font-mono text-base sm:text-lg">
+                {formatNumber(calculateTotalWithCharges(
+                  orders.reduce((sum, order) => sum + order.value, 0),
+                  vatEnabled,
+                  vatPercent,
+                  serviceChargeEnabled,
+                  serviceChargePercent
+                ))} THB
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <h3 className="font-bold text-base sm:text-lg mb-3">Summary per Person</h3>
+            <div className="overflow-x-auto">
+              <div className="min-w-full bg-white/80 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white">
+                {/* Header */}
+                <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1 sm:gap-2 p-2 sm:p-3 font-bold text-xs sm:text-sm border-b-2 border-black dark:border-white bg-gray-100 dark:bg-gray-600">
+                  <div className="col-span-2 sm:col-span-2 md:col-span-3">Name</div>
+                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">Paid</div>
+                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">Owes</div>
+                  {serviceChargeEnabled && <div className="col-span-1 text-right hidden sm:block">SC</div>}
+                  {vatEnabled && <div className="col-span-1 text-right hidden sm:block">VAT</div>}
+                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">Total</div>
+                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">Balance</div>
                 </div>
-              );
-            })}
+                
+                {/* Person rows */}
+                {people.map((person) => {
+                  const { paid, owes, vatAmount, serviceChargeAmount, totalOwes, balance } = calculatePersonBalanceWithCharges(
+                    person.name, 
+                    orders, 
+                    vatEnabled, 
+                    vatPercent, 
+                    serviceChargeEnabled, 
+                    serviceChargePercent
+                  );
+                  return (
+                    <div key={person.name} className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm border-b border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600/50">
+                      <div className="col-span-2 sm:col-span-2 md:col-span-3 font-medium break-words">{person.name}</div>
+                      <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono">{formatNumber(paid)}</div>
+                      <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono">{formatNumber(owes)}</div>
+                      {serviceChargeEnabled && (
+                        <div className="col-span-1 text-right font-mono text-xs hidden sm:block">{formatNumber(serviceChargeAmount)}</div>
+                      )}
+                      {vatEnabled && (
+                        <div className="col-span-1 text-right font-mono text-xs hidden sm:block">{formatNumber(vatAmount)}</div>
+                      )}
+                      <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono font-bold">{formatNumber(totalOwes)}</div>
+                      <div className={`col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono font-bold ${
+                        balance >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                      }`}>
+                        {formatNumber(balance)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              
+              {/* Legend */}
+              <div className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                <div className="flex flex-wrap gap-2 sm:gap-4">
+                  <span className="hidden sm:inline">SC = Service Charge</span>
+                  <span className="hidden sm:inline">VAT = Value Added Tax</span>
+                  <span className="text-green-700 dark:text-green-400">Green = To receive</span>
+                  <span className="text-red-600 dark:text-red-400">Red = To pay</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Add Payment Instructions section */}
           <div className="mt-6">
             <h3 className="font-bold text-base sm:text-lg mb-3">Payment Instructions</h3>
             {(() => {
-              const paymentDetails = calculatePaymentDetails(people, orders);
+              const paymentDetails = calculatePaymentDetails(people, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent);
               if (paymentDetails.length === 0) {
                 return <p className="font-bold text-blue-800 dark:text-blue-400">All payments are settled!</p>;
               }

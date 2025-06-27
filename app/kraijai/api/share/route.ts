@@ -39,6 +39,11 @@ interface SharePayload {
   };
   totalAmount: number;
   timestamp: string;
+  // VAT and Service Charge settings
+  vatEnabled?: boolean;
+  vatPercent?: number;
+  serviceChargeEnabled?: boolean;
+  serviceChargePercent?: number;
 }
 
 export async function POST(request: Request) {

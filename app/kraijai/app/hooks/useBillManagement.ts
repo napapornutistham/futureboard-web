@@ -34,6 +34,12 @@ export const useBillManagement = () => {
     bankName: '',
   });
 
+  // VAT and Service Charge state
+  const [vatEnabled, setVatEnabled] = useState(true);
+  const [vatPercent, setVatPercent] = useState(7);
+  const [serviceChargeEnabled, setServiceChargeEnabled] = useState(true);
+  const [serviceChargePercent, setServiceChargePercent] = useState(10);
+
   const [newName, setNewName] = useState('');
   const [newPromptpay, setNewPromptpay] = useState('');
   const [newOrder, setNewOrder] = useState('');
@@ -256,7 +262,15 @@ export const useBillManagement = () => {
     }
 
     try {
-      const messageText = generateBillMessage(orders, people, currentBillId);
+      const messageText = generateBillMessage(
+        orders, 
+        people, 
+        currentBillId, 
+        vatEnabled, 
+        vatPercent, 
+        serviceChargeEnabled, 
+        serviceChargePercent
+      );
 
       await sendMessage([
         {
@@ -270,20 +284,29 @@ export const useBillManagement = () => {
       console.error('Error submitting bill:', error);
       toast.error('Failed to submit bill. Please try again.');
     }
-  }, [people, orders]);
+  }, [people, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent]);
 
   const handleSave = useCallback(async (currentBillId: string) => {
     if (!currentBillId) return;
     
     try {
-      await updateBillData(currentBillId, people, orders, paymentInfo);
+      await updateBillData(
+        currentBillId, 
+        people, 
+        orders, 
+        paymentInfo,
+        vatEnabled,
+        vatPercent,
+        serviceChargeEnabled,
+        serviceChargePercent
+      );
       toast.success('Changes saved successfully');
     } catch (error) {
       console.error('Error saving bill:', error);
       toast.error('Failed to save changes');
       throw error;
     }
-  }, [people, orders, paymentInfo]);
+  }, [people, orders, paymentInfo, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent]);
 
   const resetForm = useCallback(() => {
     setPeople([]);
@@ -311,6 +334,11 @@ export const useBillManagement = () => {
     setEditPersonName('');
     setEditPersonPromptpay('');
     setEditPersonNameError('');
+    // Reset VAT and service charge to defaults
+    setVatEnabled(true);
+    setVatPercent(7);
+    setServiceChargeEnabled(true);
+    setServiceChargePercent(10);
   }, []);
 
   return {
@@ -357,6 +385,16 @@ export const useBillManagement = () => {
     setEditPersonPromptpay,
     editPersonNameError,
     setEditPersonNameError,
+
+    // VAT and Service Charge state
+    vatEnabled,
+    setVatEnabled,
+    vatPercent,
+    setVatPercent,
+    serviceChargeEnabled,
+    setServiceChargeEnabled,
+    serviceChargePercent,
+    setServiceChargePercent,
 
     // Handlers
     handleAddPerson,
