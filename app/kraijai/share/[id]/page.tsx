@@ -1,14 +1,10 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
-import { useBillStore } from '@/app/store/bill.store';
-import { useUserStore } from '@/app/store/user.store';
-import { initLiff, isLoggedIn, login, getProfile, sendMessage, checkLiffEnvironment, waitForLiffReady } from '@/app/service/liff.service';
-import { updateOrCreateUser } from '@/app/service/user.service';
-import { formatNumber, calculatePersonBalanceWithCharges, calculatePaymentDetails, calculateVatAmount, calculateServiceChargeAmount, calculateTotalWithCharges, generateBillMessage } from '@/app/kraijai/app/utils/billUtils';
+import { formatNumber, calculatePersonBalanceWithCharges, calculatePaymentDetails, calculateVatAmount, calculateServiceChargeAmount, calculateTotalWithCharges } from '@/app/kraijai/app/utils/billUtils';
 import { useLanguage } from '@/lib/LanguageContext';
 import { LanguageSwitcher } from '@/lib/LanguageContext';
 
@@ -87,18 +83,8 @@ export default function SharedBill() {
   const [error, setError] = useState<string | null>(null);
   const [shareData, setShareData] = useState<ShareData | null>(null);
   const [copiedPromptpay, setCopiedPromptpay] = useState<string | null>(null);
-  const [isOwner, setIsOwner] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [liffReady, setLiffReady] = useState(false);
-  const { billId, loadBillId: loadBillIdFromStore } = useBillStore();
-  const user = useUserStore((state) => state.user);
-  const setUser = useUserStore((state) => state.setUser);
   const { t } = useLanguage();
-
-  // Add state for delete confirmation
-  const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isSharing, setIsSharing] = useState(false);
 
   // Add ref to track if bill has been loaded
   const billLoadedRef = useRef(false);
@@ -109,210 +95,16 @@ export default function SharedBill() {
     setTimeout(() => setCopiedPromptpay(null), 2000);
   };
 
-  const handleShareBill = async () => {
-    if (!shareData) {
-      toast.error(t('error'));
-      return;
-    }
-
-    if (isSharing) {
-      return; // Prevent multiple clicks
-    }
-
-    try {
-      setIsSharing(true);
-      
-      // Check if LIFF is ready and user is logged in
-      if (!liffReady) {
-        toast.error(t('liffNotReady'));
-        return;
-      }
-
-      // Wait for LIFF to be fully ready
-      const liffFullyReady = await waitForLiffReady();
-      if (!liffFullyReady) {
-        toast.error(t('liffNotReady'));
-        return;
-      }
-
-      // Check LIFF environment for debugging
-      const envCheck = checkLiffEnvironment();
-      console.log('LIFF Environment Check:', envCheck);
-      
-      if (envCheck.error) {
-        console.error('LIFF Environment Error:', envCheck.error);
-        if (envCheck.error === 'LIFF not initialized') {
-          toast.error(t('liffNotReady'));
-        } else {
-          toast.error(t('error'));
-        }
-        return;
-      }
-
-      if (!envCheck.isLoggedIn) {
-        toast.error(t('userNotLoggedIn'));
-        return;
-      }
-
-      // Check if any messaging API is available
-      if (!envCheck.hasShareTargetPicker && !envCheck.hasSendMessages) {
-        toast.error(t('messagingNotAvailable'));
-        return;
-      }
-
-      // Generate bill message using the utility function
-      const messageText = generateBillMessage(
-        shareData.orders,
-        shareData.people,
-        params.id as string,
-        shareData.vatEnabled ?? false,
-        shareData.vatPercent ?? 7,
-        shareData.serviceChargeEnabled ?? false,
-        shareData.serviceChargePercent ?? 10
-      );
-
-      console.log('Attempting to share bill with message:', messageText);
-
-      // Send message through LIFF
-      const result = await sendMessage([
-        {
-          type: 'text',
-          text: messageText
-        }
-      ]);
-
-      if (result) {
-        toast.success(t('billSharedSuccessfully'));
-      } else {
-        toast.error(t('failedToShareBill'));
-      }
-    } catch (error) {
-      console.error('Error sharing bill:', error);
-      toast.error(t('failedToShareBill'));
-    } finally {
-      setIsSharing(false);
-    }
-  };
-
-  const handleDeleteBill = async () => {
-    if (isDeleting) return; // Prevent duplicate calls
-    
-    try {
-      setIsDeleting(true);
-      const response = await fetch(`/kraijai/api/delete?id=${params.id}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${user?.userId}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete bill');
-      }
-
-      toast.success(t('billDeletedSuccessfully'));
-      router.push('/kraijai/app');
-    } catch (error) {
-      console.error('Error deleting bill:', error);
-      toast.error(t('failedToDeleteBill'));
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  // Initialize LIFF and load user data
-  useEffect(() => {
-    if (!mounted || typeof window === 'undefined') return;
-    
-    const init = async (retryCount = 0) => {
-      try {
-        console.log('Initializing LIFF, attempt:', retryCount + 1);
-        await initLiff();
-        
-        // Wait a bit for LIFF to fully initialize
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        if (!isLoggedIn()) {
-          console.log('User not logged in, attempting to login...');
-          // Try to login directly instead of just calling login()
-          try {
-            await login();
-            // After login, get the profile and continue
-            const profile = await getProfile();
-            if (profile) {
-              setUser({
-                userId: profile.userId,
-                displayName: profile.displayName,
-                pictureUrl: profile.pictureUrl,
-                statusMessage: profile.statusMessage,
-              });
-              console.log('User logged in successfully:', profile);
-              await updateOrCreateUser(profile);
-              
-              // Load billId from store only once here
-              await loadBillIdFromStore(profile.userId);
-            }
-          } catch (loginError) {
-            console.error('Login failed:', loginError);
-            // If login fails, continue without user data
-            console.warn('Continuing without user login');
-          }
-        } else {
-          // User is already logged in
-          const profile = await getProfile();
-          if (profile) {
-            setUser({
-              userId: profile.userId,
-              displayName: profile.displayName,
-              pictureUrl: profile.pictureUrl,
-              statusMessage: profile.statusMessage,
-            });
-            console.log('Profile loaded:', profile);
-            await updateOrCreateUser(profile);
-            
-            // Load billId from store only once here
-            await loadBillIdFromStore(profile.userId);
-          }
-        }
-        setLiffReady(true);
-        console.log('LIFF initialization successful');
-      } catch (err) {
-        console.error('LIFF init error:', err);
-        
-        // Retry up to 3 times with exponential backoff
-        if (retryCount < 3) {
-          console.log(`Retrying LIFF initialization in ${Math.pow(2, retryCount) * 1000}ms...`);
-          setTimeout(() => init(retryCount + 1), Math.pow(2, retryCount) * 1000);
-          return;
-        }
-        
-        // After 3 retries, continue without LIFF
-        console.warn('LIFF initialization failed after 3 attempts, continuing without LIFF');
-        setLiffReady(true);
-      }
-    };
-    
-    init();
-  }, [mounted, setUser, loadBillIdFromStore]);
 
   useEffect(() => {
     if (!mounted || !params.id || billLoadedRef.current) return;
     
     const loadSharedBill = async () => {
       try {
-        // Include authorization header if user is logged in
-        const headers: HeadersInit = {};
-        if (user?.userId) {
-          headers['Authorization'] = `Bearer ${user.userId}`;
-        }
-
-        const response = await fetch(`/kraijai/api/share?id=${params.id}`, {
-          headers
-        });
+        const response = await fetch(`/kraijai/api/share?id=${params.id}`);
         if (!response.ok) {
           if (response.status === 404) {
             setError(t('sharedBillNotFound'));
@@ -341,9 +133,6 @@ export default function SharedBill() {
         
         setShareData(mappedData);
         
-        // Check if current user is the owner using bill store
-        setIsOwner(billId === params.id);
-        
         // Mark as loaded to prevent duplicate calls
         billLoadedRef.current = true;
         
@@ -358,17 +147,10 @@ export default function SharedBill() {
     };
 
     loadSharedBill();
-  }, [params.id, mounted, user?.userId]);
-
-  // Update isOwner when billId changes
-  useEffect(() => {
-    if (params.id && billId) {
-      setIsOwner(billId === params.id);
-    }
-  }, [billId, params.id]);
+  }, [params.id, mounted]);
 
   // Show loading state until component is mounted and data is loaded
-  if (!mounted || loading || !liffReady) {
+  if (!mounted || loading) {
     return (
       <div className="flex justify-center items-center min-h-screen bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <div className="text-center">
@@ -458,25 +240,6 @@ export default function SharedBill() {
         {t('billSummary')}
       </h1>
 
-      {/* Payment Information */}
-      {/* {!!shareData?.payment_info && (
-        <div className="mb-6 bg-slate-400 dark:bg-slate-700 p-4 border-4 border-black rounded-md shadow-[8px_8px_0px_0px_black] dark:shadow-[8px_8px_0px_0px_white]">
-          <h2 className="font-bold text-xl mb-4">Payment Information</h2>
-          {shareData.payment_info?.fullName && (
-            <p><strong>Full Name:</strong> {shareData.payment_info?.fullName}</p>
-          )}
-          {shareData.payment_info?.accountName && (
-            <p><strong>Account Name:</strong> {shareData.payment_info?.accountName}</p>
-          )}
-          {shareData.payment_info?.bankName && (
-            <p><strong>Bank Name:</strong> {shareData.payment_info?.bankName}</p>
-          )}
-          {shareData.payment_info?.promptpay && (
-            <p><strong>Promptpay:</strong> {shareData.payment_info?.promptpay}</p>
-          )}
-        </div>
-      )} */}
-
       {/* Orders List */}
       <div className="mb-6">
         <h2 className="font-bold text-xl mb-4">{t('orders')}</h2>
@@ -533,7 +296,7 @@ export default function SharedBill() {
               </div>
             )}
             <div className="flex justify-between items-center py-2 bg-blue-50 dark:bg-blue-900/20 rounded px-2">
-              <span className="font-bold text-lg">{t('total')}:</span>
+              <span className="font-bold text-lg">{t('total')}</span>
               <span className="font-bold text-lg text-blue-600 dark:text-blue-400">{formatNumber(totalWithCharges)} {t('thb')}</span>
             </div>
           </div>
@@ -727,7 +490,7 @@ export default function SharedBill() {
 
       {/* Action Buttons */}
       <div className="mt-6">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5 max-w-2xl mx-auto">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 max-w-2xl mx-auto">
           <button
             onClick={() => router.back()}
             className="bg-gray-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
@@ -737,60 +500,6 @@ export default function SharedBill() {
               <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
             </svg>
           </button>
-          
-          {mounted && isOwner && (
-            <>
-              <Link 
-                href={`${BASE_URL}/?id=${params.id}`}
-                className="bg-green-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
-                title={t('editBill')}
-              >
-                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-                </svg>
-              </Link>
-              <button
-                onClick={handleShareBill}
-                disabled={isSharing}
-                className="bg-purple-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-                title={t('shareBill')}
-              >
-                {isSharing ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                ) : (
-                  <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
-                  </svg>
-                )}
-              </button>
-              <button
-                onClick={() => setShowDeleteConfirmModal(true)}
-                className="bg-red-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center"
-                title={t('deleteBill')}
-              >
-                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </>
-          )}
-          
-          {(!mounted || !isOwner) && (
-            <button
-              onClick={handleShareBill}
-              disabled={isSharing}
-              className="bg-purple-500 text-white px-3 py-3 rounded border border-black shadow-[2px_2px_0px_0px_black] hover:shadow-[4px_4px_0px_0px_black] transition-all text-sm font-mono flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-              title={t('shareBill')}
-            >
-              {isSharing ? (
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-              ) : (
-                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
-                </svg>
-              )}
-            </button>
-          )}
           
           <Link 
             href="/" 
@@ -803,30 +512,6 @@ export default function SharedBill() {
           </Link>
         </div>
       </div>
-
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirmModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
-            <h2 className="text-2xl font-bold mb-4 text-red-600">🗑️ {t('deleteBill')}</h2>
-            <p className="mb-4">{t('deleteBillConfirm')}</p>
-            <div className="flex gap-2 justify-end">
-              <button
-                onClick={() => setShowDeleteConfirmModal(false)}
-                className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
-              >
-                {t('cancel')}
-              </button>
-              <button
-                onClick={handleDeleteBill}
-                className="bg-red-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
-              >
-                {t('deleteBill')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 } 

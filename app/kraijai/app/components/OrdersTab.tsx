@@ -247,7 +247,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
             </div>
           </div>
           <p className="font-bold text-base sm:text-lg border-b-2 border-black pb-3 flex flex-col sm:flex-row sm:justify-between gap-2">
-            <span>{t('totalAmount')}:</span>
+            <span>{t('totalAmount')}</span>
             <span>{formatNumber(orders.reduce((sum, order) => sum + order.value, 0))} {t('thb')}</span>
           </p>
 
@@ -318,7 +318,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
 
             {/* Total with Charges */}
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-3 bg-[#829aff]/20 dark:bg-[#829aff]/20 rounded-lg border-2 border-[#829aff]">
-              <span className="font-bold text-base sm:text-lg">{t('totalAmount')} (รวม{t('serviceCharge')}):</span>
+              <span className="font-bold text-base sm:text-lg">{t('totalAmount')} (รวม{t('serviceCharge')})</span>
               <span className="font-bold font-mono text-base sm:text-lg">
                 {formatNumber(calculateTotalWithCharges(
                   orders.reduce((sum, order) => sum + order.value, 0),
