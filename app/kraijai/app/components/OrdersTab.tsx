@@ -366,12 +366,14 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                           type="number"
                           min="0"
                           step={serviceChargeCalculationType === 'percentage' ? "0.1" : "1"}
-                          value={serviceChargeCalculationType === 'percentage' ? serviceChargePercent : serviceChargeFixedAmount}
+                          value={serviceChargeCalculationType === 'percentage' ? serviceChargePercent : (serviceChargeFixedAmount || '')}
                           onChange={(e) => {
-                            const value = Number(e.target.value);
+                            const inputValue = e.target.value;
                             if (serviceChargeCalculationType === 'percentage') {
+                              const value = inputValue === '' ? 0 : Number(inputValue);
                               setServiceChargePercent(value);
                             } else {
+                              const value = inputValue === '' ? 0 : Number(inputValue);
                               setServiceChargeFixedAmount(value);
                             }
                           }}
@@ -505,12 +507,14 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                           type="number"
                           min="0"
                           step={vatCalculationType === 'percentage' ? "0.1" : "1"}
-                          value={vatCalculationType === 'percentage' ? vatPercent : vatFixedAmount}
+                          value={vatCalculationType === 'percentage' ? vatPercent : (vatFixedAmount || '')}
                           onChange={(e) => {
-                            const value = Number(e.target.value);
+                            const inputValue = e.target.value;
                             if (vatCalculationType === 'percentage') {
+                              const value = inputValue === '' ? 0 : Number(inputValue);
                               setVatPercent(value);
                             } else {
+                              const value = inputValue === '' ? 0 : Number(inputValue);
                               setVatFixedAmount(value);
                             }
                           }}
