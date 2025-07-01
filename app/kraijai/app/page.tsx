@@ -109,10 +109,18 @@ function AppContent() {
     setVatEnabled,
     vatPercent,
     setVatPercent,
+    vatCalculationType,
+    setVatCalculationType,
+    vatFixedAmount,
+    setVatFixedAmount,
     serviceChargeEnabled,
     setServiceChargeEnabled,
     serviceChargePercent,
     setServiceChargePercent,
+    serviceChargeCalculationType,
+    setServiceChargeCalculationType,
+    serviceChargeFixedAmount,
+    setServiceChargeFixedAmount,
   } = useBillManagement();
 
   // Use initialization hook with the setter functions
@@ -137,8 +145,12 @@ function AppContent() {
     setPaymentInfo,
     setVatEnabled,
     setVatPercent,
+    setVatCalculationType,
+    setVatFixedAmount,
     setServiceChargeEnabled,
-    setServiceChargePercent
+    setServiceChargePercent,
+    setServiceChargeCalculationType,
+    setServiceChargeFixedAmount
   );
 
   // Track if current bill is empty
@@ -402,10 +414,18 @@ function AppContent() {
             setVatEnabled={setVatEnabled}
             vatPercent={vatPercent}
             setVatPercent={setVatPercent}
+            vatCalculationType={vatCalculationType}
+            setVatCalculationType={setVatCalculationType}
+            vatFixedAmount={vatFixedAmount}
+            setVatFixedAmount={setVatFixedAmount}
             serviceChargeEnabled={serviceChargeEnabled}
             setServiceChargeEnabled={setServiceChargeEnabled}
             serviceChargePercent={serviceChargePercent}
             setServiceChargePercent={setServiceChargePercent}
+            serviceChargeCalculationType={serviceChargeCalculationType}
+            setServiceChargeCalculationType={setServiceChargeCalculationType}
+            serviceChargeFixedAmount={serviceChargeFixedAmount}
+            setServiceChargeFixedAmount={setServiceChargeFixedAmount}
           />
         )}
 

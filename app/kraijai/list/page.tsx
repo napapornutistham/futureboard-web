@@ -44,8 +44,12 @@ interface SharedBill {
   // VAT and Service Charge settings
   vatEnabled?: boolean;
   vatPercent?: number;
+  vatCalculationType?: 'percentage' | 'fixed';
+  vatFixedAmount?: number;
   serviceChargeEnabled?: boolean;
   serviceChargePercent?: number;
+  serviceChargeCalculationType?: 'percentage' | 'fixed';
+  serviceChargeFixedAmount?: number;
 }
 
 interface BillWithData extends BillSession {
@@ -195,8 +199,12 @@ export default function KraiJaiList() {
           timestamp: billsDataMap.get(session.bill_id).timestamp,
           vatEnabled: billsDataMap.get(session.bill_id).vat_enabled,
           vatPercent: billsDataMap.get(session.bill_id).vat_percent,
+          vatCalculationType: billsDataMap.get(session.bill_id).vat_calculation_type || 'percentage',
+          vatFixedAmount: billsDataMap.get(session.bill_id).vat_fixed_amount || 0,
           serviceChargeEnabled: billsDataMap.get(session.bill_id).service_charge_enabled,
-          serviceChargePercent: billsDataMap.get(session.bill_id).service_charge_percent
+          serviceChargePercent: billsDataMap.get(session.bill_id).service_charge_percent,
+          serviceChargeCalculationType: billsDataMap.get(session.bill_id).service_charge_calculation_type || 'percentage',
+          serviceChargeFixedAmount: billsDataMap.get(session.bill_id).service_charge_fixed_amount || 0
         } : undefined
       }));
 
@@ -218,9 +226,29 @@ export default function KraiJaiList() {
     return new Intl.NumberFormat('en-US').format(num);
   };
 
-  const calculateTotalAmount = (orders: any[], vatEnabled: boolean = false, vatPercent: number = 7, serviceChargeEnabled: boolean = false, serviceChargePercent: number = 10) => {
+  const calculateTotalAmount = (
+    orders: any[], 
+    vatEnabled: boolean = false, 
+    vatPercent: number = 7, 
+    vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+    vatFixedAmount: number = 0,
+    serviceChargeEnabled: boolean = false, 
+    serviceChargePercent: number = 10,
+    serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+    serviceChargeFixedAmount: number = 0
+  ) => {
     const subtotal = orders.reduce((sum, order) => sum + (order.value || 0), 0);
-    const total = calculateTotalWithCharges(subtotal, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent);
+    const total = calculateTotalWithCharges(
+      subtotal, 
+      vatEnabled, 
+      vatPercent, 
+      serviceChargeEnabled, 
+      serviceChargePercent,
+      vatCalculationType,
+      vatFixedAmount,
+      serviceChargeCalculationType,
+      serviceChargeFixedAmount
+    );
     return Math.round(total);
   };
 
@@ -409,35 +437,49 @@ export default function KraiJaiList() {
                           {formatNumber(Math.round(bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0)))} THB
                         </span>
                       </div>
-                      {bill.billData.serviceChargeEnabled && (
-                        <div className="flex justify-between text-sm">
-                          <span>{t('serviceCharge')} ({bill.billData.serviceChargePercent || 10}%)</span>
-                          <span className="font-bold">
-                            {formatNumber(Math.round(calculateServiceChargeAmount(
+                      <div className="flex justify-between text-sm">
+                        <span>
+                          {t('serviceCharge')} 
+                          {bill.billData.serviceChargeCalculationType === 'fixed' 
+                            ? ` (${formatNumber(bill.billData.serviceChargeFixedAmount || 0)} THB)`
+                            : ` (${bill.billData.serviceChargePercent || 10}%)`
+                          }
+                        </span>
+                        <span className="font-bold">
+                          {formatNumber(Math.round(calculateServiceChargeAmount(
+                            bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
+                            bill.billData.serviceChargeEnabled || false,
+                            bill.billData.serviceChargePercent || 10,
+                            bill.billData.serviceChargeCalculationType || 'percentage',
+                            bill.billData.serviceChargeFixedAmount || 0
+                          )))} THB
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>
+                          {t('vat')} 
+                          {bill.billData.vatCalculationType === 'fixed' 
+                            ? ` (${formatNumber(bill.billData.vatFixedAmount || 0)} THB)`
+                            : ` (${bill.billData.vatPercent || 7}%)`
+                          }
+                        </span>
+                        <span className="font-bold">
+                          {formatNumber(Math.round(calculateVatAmount(
+                            bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
+                            bill.billData.vatEnabled || false,
+                            bill.billData.vatPercent || 7,
+                            calculateServiceChargeAmount(
                               bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
-                              bill.billData.serviceChargeEnabled,
-                              bill.billData.serviceChargePercent || 10
-                            )))} THB
-                          </span>
-                        </div>
-                      )}
-                      {bill.billData.vatEnabled && (
-                        <div className="flex justify-between text-sm">
-                          <span>{t('vat')} ({bill.billData.vatPercent || 7}%)</span>
-                          <span className="font-bold">
-                            {formatNumber(Math.round(calculateVatAmount(
-                              bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
-                              bill.billData.vatEnabled,
-                              bill.billData.vatPercent || 7,
-                              calculateServiceChargeAmount(
-                                bill.billData.orders.reduce((sum, order) => sum + (order.value || 0), 0),
-                                bill.billData.serviceChargeEnabled || false,
-                                bill.billData.serviceChargePercent || 10
-                              )
-                            )))} THB
-                          </span>
-                        </div>
-                      )}
+                              bill.billData.serviceChargeEnabled || false,
+                              bill.billData.serviceChargePercent || 10,
+                              bill.billData.serviceChargeCalculationType || 'percentage',
+                              bill.billData.serviceChargeFixedAmount || 0
+                            ),
+                            bill.billData.vatCalculationType || 'percentage',
+                            bill.billData.vatFixedAmount || 0
+                          )))} THB
+                        </span>
+                      </div>
                       <div className="flex justify-between text-sm border-t pt-2">
                         <span className="font-bold">{t('total')}</span>
                         <span className="font-bold text-lg">
@@ -445,8 +487,12 @@ export default function KraiJaiList() {
                             bill.billData.orders,
                             bill.billData.vatEnabled || false,
                             bill.billData.vatPercent || 7,
+                            bill.billData.vatCalculationType || 'percentage',
+                            bill.billData.vatFixedAmount || 0,
                             bill.billData.serviceChargeEnabled || false,
-                            bill.billData.serviceChargePercent || 10
+                            bill.billData.serviceChargePercent || 10,
+                            bill.billData.serviceChargeCalculationType || 'percentage',
+                            bill.billData.serviceChargeFixedAmount || 0
                           ))} THB
                         </span>
                       </div>

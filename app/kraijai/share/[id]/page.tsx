@@ -40,8 +40,12 @@ interface ShareData {
   // VAT and Service Charge settings
   vatEnabled?: boolean;
   vatPercent?: number;
+  vatCalculationType?: 'percentage' | 'fixed';
+  vatFixedAmount?: number;
   serviceChargeEnabled?: boolean;
   serviceChargePercent?: number;
+  serviceChargeCalculationType?: 'percentage' | 'fixed';
+  serviceChargeFixedAmount?: number;
 }
 
 interface PaymentDetail {
@@ -127,8 +131,12 @@ export default function SharedBill() {
           ...data,
           vatEnabled: data.vat_enabled,
           vatPercent: data.vat_percent,
+          vatCalculationType: data.vat_calculation_type || 'percentage',
+          vatFixedAmount: data.vat_fixed_amount || 0,
           serviceChargeEnabled: data.service_charge_enabled,
-          serviceChargePercent: data.service_charge_percent
+          serviceChargePercent: data.service_charge_percent,
+          serviceChargeCalculationType: data.service_charge_calculation_type || 'percentage',
+          serviceChargeFixedAmount: data.service_charge_fixed_amount || 0
         };
         
         setShareData(mappedData);
@@ -201,7 +209,11 @@ export default function SharedBill() {
       shareData.vatEnabled ?? false, 
       shareData.vatPercent ?? 7, 
       shareData.serviceChargeEnabled ?? false, 
-      shareData.serviceChargePercent ?? 10
+      shareData.serviceChargePercent ?? 10,
+      shareData.vatCalculationType ?? 'percentage',
+      shareData.vatFixedAmount ?? 0,
+      shareData.serviceChargeCalculationType ?? 'percentage',
+      shareData.serviceChargeFixedAmount ?? 0
     );
     return {
       name: person.name,
@@ -217,20 +229,28 @@ export default function SharedBill() {
   const serviceChargeAmount = calculateServiceChargeAmount(
     subtotal, 
     shareData.serviceChargeEnabled ?? false, 
-    shareData.serviceChargePercent ?? 10
+    shareData.serviceChargePercent ?? 10,
+    shareData.serviceChargeCalculationType ?? 'percentage',
+    shareData.serviceChargeFixedAmount ?? 0
   );
   const vatAmount = calculateVatAmount(
     subtotal, 
     shareData.vatEnabled ?? false, 
     shareData.vatPercent ?? 7, 
-    serviceChargeAmount
+    serviceChargeAmount,
+    shareData.vatCalculationType ?? 'percentage',
+    shareData.vatFixedAmount ?? 0
   );
   const totalWithCharges = calculateTotalWithCharges(
     subtotal,
     shareData.vatEnabled ?? false,
     shareData.vatPercent ?? 7,
     shareData.serviceChargeEnabled ?? false,
-    shareData.serviceChargePercent ?? 10
+    shareData.serviceChargePercent ?? 10,
+    shareData.vatCalculationType ?? 'percentage',
+    shareData.vatFixedAmount ?? 0,
+    shareData.serviceChargeCalculationType ?? 'percentage',
+    shareData.serviceChargeFixedAmount ?? 0
   );
 
   return (
@@ -285,13 +305,25 @@ export default function SharedBill() {
             </div>
             {shareData.serviceChargeEnabled && (
               <div className="flex justify-between items-center py-1 border-b border-gray-300">
-                <span>{t('serviceCharge')} ({shareData.serviceChargePercent}%):</span>
+                <span>
+                  {t('serviceCharge')} (
+                  {shareData.serviceChargeCalculationType === 'percentage' 
+                    ? `${shareData.serviceChargePercent ?? 10}%`
+                    : `${formatNumber(shareData.serviceChargeFixedAmount ?? 0)} ${t('thb')}`
+                  }):
+                </span>
                 <span>{formatNumber(serviceChargeAmount)} {t('thb')}</span>
               </div>
             )}
             {shareData.vatEnabled && (
               <div className="flex justify-between items-center py-1 border-b border-gray-300">
-                <span>{t('vat')} ({shareData.vatPercent}%):</span>
+                <span>
+                  {t('vat')} (
+                  {shareData.vatCalculationType === 'percentage' 
+                    ? `${shareData.vatPercent ?? 7}%`
+                    : `${formatNumber(shareData.vatFixedAmount ?? 0)} ${t('thb')}`
+                  }):
+                </span>
                 <span>{formatNumber(vatAmount)} {t('thb')}</span>
               </div>
             )}
@@ -338,7 +370,11 @@ export default function SharedBill() {
                 shareData.vatEnabled ?? false, 
                 shareData.vatPercent ?? 7, 
                 shareData.serviceChargeEnabled ?? false, 
-                shareData.serviceChargePercent ?? 10
+                shareData.serviceChargePercent ?? 10,
+                shareData.vatCalculationType ?? 'percentage',
+                shareData.vatFixedAmount ?? 0,
+                shareData.serviceChargeCalculationType ?? 'percentage',
+                shareData.serviceChargeFixedAmount ?? 0
               );
               
               return (
@@ -400,13 +436,25 @@ export default function SharedBill() {
                     <div className="space-y-1">
                       {shareData.serviceChargeEnabled && (
                         <div className="flex justify-between">
-                          <span>{t('serviceCharge')}</span>
+                          <span>
+                            {t('serviceCharge')} (
+                            {shareData.serviceChargeCalculationType === 'percentage' 
+                              ? `${shareData.serviceChargePercent ?? 10}%`
+                              : `${formatNumber(shareData.serviceChargeFixedAmount ?? 0)} ${t('thb')}`
+                            })
+                          </span>
                           <span className="font-medium">{formatNumber(serviceChargeAmount)} {t('thb')}</span>
                         </div>
                       )}
                       {shareData.vatEnabled && (
                         <div className="flex justify-between">
-                          <span>{t('vat')}</span>
+                          <span>
+                            {t('vat')} (
+                            {shareData.vatCalculationType === 'percentage' 
+                              ? `${shareData.vatPercent ?? 7}%`
+                              : `${formatNumber(shareData.vatFixedAmount ?? 0)} ${t('thb')}`
+                            })
+                          </span>
                           <span className="font-medium">{formatNumber(vatAmount)} {t('thb')}</span>
                         </div>
                       )}
@@ -445,7 +493,11 @@ export default function SharedBill() {
               shareData.vatEnabled ?? false, 
               shareData.vatPercent ?? 7, 
               shareData.serviceChargeEnabled ?? false, 
-              shareData.serviceChargePercent ?? 10
+              shareData.serviceChargePercent ?? 10,
+              shareData.vatCalculationType ?? 'percentage',
+              shareData.vatFixedAmount ?? 0,
+              shareData.serviceChargeCalculationType ?? 'percentage',
+              shareData.serviceChargeFixedAmount ?? 0
             );
             
             // Debug logging to verify the fix is working

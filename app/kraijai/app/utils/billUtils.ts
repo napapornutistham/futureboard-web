@@ -11,20 +11,88 @@ export const isBillEmpty = (people: any[], orders: any[]) => {
 };
 
 // Calculate VAT amount (applied on food + service charge)
-export const calculateVatAmount = (subtotal: number, vatEnabled: boolean, vatPercent: number, serviceChargeAmount: number = 0) => {
+export const calculateVatAmount = (
+  subtotal: number, 
+  vatEnabled: boolean, 
+  vatPercent: number, 
+  serviceChargeAmount: number = 0,
+  vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+  vatFixedAmount: number = 0
+) => {
   if (!vatEnabled) return 0;
+  
+  if (vatCalculationType === 'fixed') {
+    return vatFixedAmount;
+  }
+  
   return ((subtotal + serviceChargeAmount) * vatPercent) / 100;
 };
 
 // Calculate service charge amount
-export const calculateServiceChargeAmount = (subtotal: number, serviceChargeEnabled: boolean, serviceChargePercent: number) => {
+export const calculateServiceChargeAmount = (
+  subtotal: number, 
+  serviceChargeEnabled: boolean, 
+  serviceChargePercent: number,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
+) => {
   if (!serviceChargeEnabled) return 0;
+  
+  if (serviceChargeCalculationType === 'fixed') {
+    return serviceChargeFixedAmount;
+  }
+  
   return (subtotal * serviceChargePercent) / 100;
 };
 
 // Calculate VAT amount per person (applied on their share + their service charge share)
-export const calculatePersonVatAmount = (personName: string, orders: any[], vatEnabled: boolean, vatPercent: number, serviceChargeEnabled: boolean, serviceChargePercent: number) => {
+export const calculatePersonVatAmount = (
+  personName: string, 
+  orders: any[], 
+  vatEnabled: boolean, 
+  vatPercent: number, 
+  serviceChargeEnabled: boolean, 
+  serviceChargePercent: number,
+  vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+  vatFixedAmount: number = 0,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
+) => {
   if (!vatEnabled) return 0;
+  
+  if (vatCalculationType === 'fixed') {
+    // For fixed amount, distribute proportionally based on person's share of total
+    const totalSubtotal = orders.reduce((sum, order) => sum + order.value, 0);
+    const totalServiceCharge = calculateServiceChargeAmount(
+      totalSubtotal, 
+      serviceChargeEnabled, 
+      serviceChargePercent,
+      serviceChargeCalculationType,
+      serviceChargeFixedAmount
+    );
+    const totalForVat = totalSubtotal + totalServiceCharge;
+    
+    if (totalForVat === 0) return 0;
+    
+    const personShare = orders.reduce((sum, order) => {
+      if (order.selectedPeople.includes(personName)) {
+        return sum + (order.value / order.selectedPeople.length);
+      }
+      return sum;
+    }, 0);
+    
+    const personServiceCharge = calculatePersonServiceChargeAmount(
+      personName, 
+      orders, 
+      serviceChargeEnabled, 
+      serviceChargePercent,
+      serviceChargeCalculationType,
+      serviceChargeFixedAmount
+    );
+    
+    const personTotalForVat = personShare + personServiceCharge;
+    return (personTotalForVat / totalForVat) * vatFixedAmount;
+  }
   
   const personShare = orders.reduce((sum, order) => {
     if (order.selectedPeople.includes(personName)) {
@@ -33,14 +101,44 @@ export const calculatePersonVatAmount = (personName: string, orders: any[], vatE
     return sum;
   }, 0);
   
-  const personServiceCharge = calculatePersonServiceChargeAmount(personName, orders, serviceChargeEnabled, serviceChargePercent);
+  const personServiceCharge = calculatePersonServiceChargeAmount(
+    personName, 
+    orders, 
+    serviceChargeEnabled, 
+    serviceChargePercent,
+    serviceChargeCalculationType,
+    serviceChargeFixedAmount
+  );
   
   return ((personShare + personServiceCharge) * vatPercent) / 100;
 };
 
 // Calculate service charge amount per person based on their shares
-export const calculatePersonServiceChargeAmount = (personName: string, orders: any[], serviceChargeEnabled: boolean, serviceChargePercent: number) => {
+export const calculatePersonServiceChargeAmount = (
+  personName: string, 
+  orders: any[], 
+  serviceChargeEnabled: boolean, 
+  serviceChargePercent: number,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
+) => {
   if (!serviceChargeEnabled) return 0;
+  
+  if (serviceChargeCalculationType === 'fixed') {
+    // For fixed amount, distribute proportionally based on person's share of total
+    const totalSubtotal = orders.reduce((sum, order) => sum + order.value, 0);
+    
+    if (totalSubtotal === 0) return 0;
+    
+    const personShare = orders.reduce((sum, order) => {
+      if (order.selectedPeople.includes(personName)) {
+        return sum + (order.value / order.selectedPeople.length);
+      }
+      return sum;
+    }, 0);
+    
+    return (personShare / totalSubtotal) * serviceChargeFixedAmount;
+  }
   
   const personShare = orders.reduce((sum, order) => {
     if (order.selectedPeople.includes(personName)) {
@@ -53,14 +151,48 @@ export const calculatePersonServiceChargeAmount = (personName: string, orders: a
 };
 
 // Calculate total with VAT and service charge (correct order: food → service charge → VAT on both)
-export const calculateTotalWithCharges = (subtotal: number, vatEnabled: boolean, vatPercent: number, serviceChargeEnabled: boolean, serviceChargePercent: number) => {
-  const serviceChargeAmount = calculateServiceChargeAmount(subtotal, serviceChargeEnabled, serviceChargePercent);
-  const vatAmount = calculateVatAmount(subtotal, vatEnabled, vatPercent, serviceChargeAmount);
+export const calculateTotalWithCharges = (
+  subtotal: number, 
+  vatEnabled: boolean, 
+  vatPercent: number, 
+  serviceChargeEnabled: boolean, 
+  serviceChargePercent: number,
+  vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+  vatFixedAmount: number = 0,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
+) => {
+  const serviceChargeAmount = calculateServiceChargeAmount(
+    subtotal, 
+    serviceChargeEnabled, 
+    serviceChargePercent,
+    serviceChargeCalculationType,
+    serviceChargeFixedAmount
+  );
+  const vatAmount = calculateVatAmount(
+    subtotal, 
+    vatEnabled, 
+    vatPercent, 
+    serviceChargeAmount,
+    vatCalculationType,
+    vatFixedAmount
+  );
   return subtotal + serviceChargeAmount + vatAmount;
 };
 
 // Calculate person balance including VAT and service charge
-export const calculatePersonBalanceWithCharges = (personName: string, orders: any[], vatEnabled: boolean, vatPercent: number, serviceChargeEnabled: boolean, serviceChargePercent: number) => {
+export const calculatePersonBalanceWithCharges = (
+  personName: string, 
+  orders: any[], 
+  vatEnabled: boolean, 
+  vatPercent: number, 
+  serviceChargeEnabled: boolean, 
+  serviceChargePercent: number,
+  vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+  vatFixedAmount: number = 0,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
+) => {
   const personOwes = orders.reduce((sum, order) => {
     if (order.selectedPeople.includes(personName)) {
       return sum + (order.value / order.selectedPeople.length);
@@ -75,8 +207,26 @@ export const calculatePersonBalanceWithCharges = (personName: string, orders: an
     return sum;
   }, 0);
 
-  const vatAmount = calculatePersonVatAmount(personName, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent);
-  const serviceChargeAmount = calculatePersonServiceChargeAmount(personName, orders, serviceChargeEnabled, serviceChargePercent);
+  const vatAmount = calculatePersonVatAmount(
+    personName, 
+    orders, 
+    vatEnabled, 
+    vatPercent, 
+    serviceChargeEnabled, 
+    serviceChargePercent,
+    vatCalculationType,
+    vatFixedAmount,
+    serviceChargeCalculationType,
+    serviceChargeFixedAmount
+  );
+  const serviceChargeAmount = calculatePersonServiceChargeAmount(
+    personName, 
+    orders, 
+    serviceChargeEnabled, 
+    serviceChargePercent,
+    serviceChargeCalculationType,
+    serviceChargeFixedAmount
+  );
   const totalOwes = personOwes + vatAmount + serviceChargeAmount;
 
   return {
@@ -118,11 +268,26 @@ export const calculatePaymentDetails = (
   vatEnabled: boolean = false, 
   vatPercent: number = 7, 
   serviceChargeEnabled: boolean = false, 
-  serviceChargePercent: number = 10
+  serviceChargePercent: number = 10,
+  vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+  vatFixedAmount: number = 0,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
 ) => {
   const balances = people.map(person => ({
     name: person.name,
-    ...calculatePersonBalanceWithCharges(person.name, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent)
+    ...calculatePersonBalanceWithCharges(
+      person.name, 
+      orders, 
+      vatEnabled, 
+      vatPercent, 
+      serviceChargeEnabled, 
+      serviceChargePercent,
+      vatCalculationType,
+      vatFixedAmount,
+      serviceChargeCalculationType,
+      serviceChargeFixedAmount
+    )
   }));
 
   const debtors = balances.filter(p => p.balance < 0).sort((a, b) => a.balance - b.balance);
@@ -179,21 +344,70 @@ export const generateBillMessage = (
   vatEnabled: boolean = false,
   vatPercent: number = 7,
   serviceChargeEnabled: boolean = false,
-  serviceChargePercent: number = 10
+  serviceChargePercent: number = 10,
+  vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+  vatFixedAmount: number = 0,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
 ) => {
   // Reuse calculatePaymentDetails to get all the necessary calculations
-  const paymentDetails = calculatePaymentDetails(people, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent);
+  const paymentDetails = calculatePaymentDetails(
+    people, 
+    orders, 
+    vatEnabled, 
+    vatPercent, 
+    serviceChargeEnabled, 
+    serviceChargePercent,
+    vatCalculationType,
+    vatFixedAmount,
+    serviceChargeCalculationType,
+    serviceChargeFixedAmount
+  );
   
   // Get totals using existing functions
   const subtotal = orders.reduce((sum, order) => sum + order.value, 0);
-  const serviceChargeAmount = calculateServiceChargeAmount(subtotal, serviceChargeEnabled, serviceChargePercent);
-  const vatAmount = calculateVatAmount(subtotal, vatEnabled, vatPercent, serviceChargeAmount);
-  const totalAmount = calculateTotalWithCharges(subtotal, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent);
+  const serviceChargeAmount = calculateServiceChargeAmount(
+    subtotal, 
+    serviceChargeEnabled, 
+    serviceChargePercent,
+    serviceChargeCalculationType,
+    serviceChargeFixedAmount
+  );
+  const vatAmount = calculateVatAmount(
+    subtotal, 
+    vatEnabled, 
+    vatPercent, 
+    serviceChargeAmount,
+    vatCalculationType,
+    vatFixedAmount
+  );
+  const totalAmount = calculateTotalWithCharges(
+    subtotal, 
+    vatEnabled, 
+    vatPercent, 
+    serviceChargeEnabled, 
+    serviceChargePercent,
+    vatCalculationType,
+    vatFixedAmount,
+    serviceChargeCalculationType,
+    serviceChargeFixedAmount
+  );
   
   // Get person balances using existing function
   const personBalances = people.map(person => ({
     name: person.name,
-    ...calculatePersonBalanceWithCharges(person.name, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent)
+    ...calculatePersonBalanceWithCharges(
+      person.name, 
+      orders, 
+      vatEnabled, 
+      vatPercent, 
+      serviceChargeEnabled, 
+      serviceChargePercent,
+      vatCalculationType,
+      vatFixedAmount,
+      serviceChargeCalculationType,
+      serviceChargeFixedAmount
+    )
   }));
 
   let messageText = `🍽️ Bill Summary\n\n`;

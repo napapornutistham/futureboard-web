@@ -158,8 +158,12 @@ export const createNewBill = async () => {
       },
       vat_enabled: true,
       vat_percent: 7,
+      vat_calculation_type: 'percentage',
+      vat_fixed_amount: 0,
       service_charge_enabled: true,
       service_charge_percent: 10,
+      service_charge_calculation_type: 'percentage',
+      service_charge_fixed_amount: 0,
       expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
       updated_at: new Date().toISOString()
     })
@@ -181,8 +185,12 @@ export const updateBillData = async (
   paymentInfo: any,
   vatEnabled: boolean = false,
   vatPercent: number = 7,
+  vatCalculationType: 'percentage' | 'fixed' = 'percentage',
+  vatFixedAmount: number = 0,
   serviceChargeEnabled: boolean = false,
-  serviceChargePercent: number = 10
+  serviceChargePercent: number = 10,
+  serviceChargeCalculationType: 'percentage' | 'fixed' = 'percentage',
+  serviceChargeFixedAmount: number = 0
 ) => {
   const { error } = await supabase
     .from('shared_bills')
@@ -192,8 +200,12 @@ export const updateBillData = async (
       payment_info: paymentInfo,
       vat_enabled: vatEnabled,
       vat_percent: vatPercent,
+      vat_calculation_type: vatCalculationType,
+      vat_fixed_amount: vatFixedAmount,
       service_charge_enabled: serviceChargeEnabled,
       service_charge_percent: serviceChargePercent,
+      service_charge_calculation_type: serviceChargeCalculationType,
+      service_charge_fixed_amount: serviceChargeFixedAmount,
       expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
       updated_at: new Date().toISOString()
     })

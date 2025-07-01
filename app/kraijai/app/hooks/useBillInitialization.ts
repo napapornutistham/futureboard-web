@@ -24,8 +24,12 @@ export const useBillInitialization = (
   setPaymentInfo?: (paymentInfo: any) => void,
   setVatEnabled?: (enabled: boolean) => void,
   setVatPercent?: (percent: number) => void,
+  setVatCalculationType?: (type: 'percentage' | 'fixed') => void,
+  setVatFixedAmount?: (amount: number) => void,
   setServiceChargeEnabled?: (enabled: boolean) => void,
-  setServiceChargePercent?: (percent: number) => void
+  setServiceChargePercent?: (percent: number) => void,
+  setServiceChargeCalculationType?: (type: 'percentage' | 'fixed') => void,
+  setServiceChargeFixedAmount?: (amount: number) => void
 ) => {
   const [liffReady, setLiffReady] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -139,8 +143,12 @@ export const useBillInitialization = (
           ...data,
           vatEnabled: data.vat_enabled,
           vatPercent: data.vat_percent,
+          vatCalculationType: data.vat_calculation_type || 'percentage',
+          vatFixedAmount: data.vat_fixed_amount || 0,
           serviceChargeEnabled: data.service_charge_enabled,
-          serviceChargePercent: data.service_charge_percent
+          serviceChargePercent: data.service_charge_percent,
+          serviceChargeCalculationType: data.service_charge_calculation_type || 'percentage',
+          serviceChargeFixedAmount: data.service_charge_fixed_amount || 0
         };
         
         if (mappedData && (mappedData.people || mappedData.orders)) {
@@ -167,11 +175,23 @@ export const useBillInitialization = (
           if (setVatPercent) {
             setVatPercent(mappedData.vatPercent ?? 7);
           }
+          if (setVatCalculationType) {
+            setVatCalculationType(mappedData.vatCalculationType ?? 'percentage');
+          }
+          if (setVatFixedAmount) {
+            setVatFixedAmount(mappedData.vatFixedAmount ?? 0);
+          }
           if (setServiceChargeEnabled) {
             setServiceChargeEnabled(mappedData.serviceChargeEnabled ?? true);
           }
           if (setServiceChargePercent) {
             setServiceChargePercent(mappedData.serviceChargePercent ?? 10);
+          }
+          if (setServiceChargeCalculationType) {
+            setServiceChargeCalculationType(mappedData.serviceChargeCalculationType ?? 'percentage');
+          }
+          if (setServiceChargeFixedAmount) {
+            setServiceChargeFixedAmount(mappedData.serviceChargeFixedAmount ?? 0);
           }
           
           // Set empty state based on loaded data

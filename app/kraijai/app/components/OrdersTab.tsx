@@ -50,6 +50,14 @@ interface OrdersTabProps {
   setServiceChargeEnabled: (enabled: boolean) => void;
   serviceChargePercent: number;
   setServiceChargePercent: (percent: number) => void;
+  vatCalculationType: 'percentage' | 'fixed';
+  setVatCalculationType: (type: 'percentage' | 'fixed') => void;
+  vatFixedAmount: number;
+  setVatFixedAmount: (amount: number) => void;
+  serviceChargeCalculationType: 'percentage' | 'fixed';
+  setServiceChargeCalculationType: (type: 'percentage' | 'fixed') => void;
+  serviceChargeFixedAmount: number;
+  setServiceChargeFixedAmount: (amount: number) => void;
 }
 
 export const OrdersTab: React.FC<OrdersTabProps> = ({
@@ -93,6 +101,14 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
   setServiceChargeEnabled,
   serviceChargePercent,
   setServiceChargePercent,
+  vatCalculationType,
+  setVatCalculationType,
+  vatFixedAmount,
+  setVatFixedAmount,
+  serviceChargeCalculationType,
+  setServiceChargeCalculationType,
+  serviceChargeFixedAmount,
+  setServiceChargeFixedAmount,
 }) => {
   const { t } = useLanguage();
 
@@ -253,122 +269,509 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
 
           {/* VAT and Service Charge Section */}
           <div className="mt-4 space-y-4 border-b-2 border-black pb-4">
-            <h3 className="font-bold text-base sm:text-lg">{t('serviceCharge')}</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base sm:text-lg">{t('serviceCharge')} & {t('vat')}</h3>
+              {/* Status Indicator */}
+              <div className="flex items-center gap-2 text-xs">
+                <div className={`w-2 h-2 rounded-full ${
+                  serviceChargeEnabled || vatEnabled ? 'bg-green-500' : 'bg-gray-400'
+                }`}></div>
+                <span className="text-gray-600 dark:text-gray-400">
+                  {serviceChargeEnabled || vatEnabled ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+            </div>
+            
+            {/* Quick Tips */}
+            {(serviceChargeEnabled || vatEnabled) && (
+              <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
+                <div className="text-xs text-yellow-700 dark:text-yellow-400 font-medium mb-1">
+                  💡 Calculation Tips:
+                </div>
+                <ul className="text-xs text-yellow-600 dark:text-yellow-300 space-y-1">
+                  <li>• <strong>Percentage:</strong> Calculated based on subtotal (service charge) or subtotal + service charge (VAT)</li>
+                  <li>• <strong>Fixed Amount:</strong> Distributed proportionally among people based on their order shares</li>
+                  <li>• <strong>VAT:</strong> Applied on food + service charge (if enabled)</li>
+                  <li>• <strong>Order:</strong> Subtotal → Service Charge → VAT → Total</li>
+                </ul>
+              </div>
+            )}
             
             {/* Service Charge Section */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white/50 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white">
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={serviceChargeEnabled}
-                  onChange={(e) => setServiceChargeEnabled(e.target.checked)}
-                  className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
-                />
-                <label className="font-bold text-sm sm:text-base">{t('serviceCharge')}</label>
+            <div className={`space-y-3 p-3 rounded-lg border-2 transition-all duration-300 ${
+              serviceChargeEnabled 
+                ? 'bg-blue-50/80 dark:bg-blue-900/20 border-blue-400 dark:border-blue-400' 
+                : 'bg-white/50 dark:bg-gray-700 border-black dark:border-white'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={serviceChargeEnabled}
+                    onChange={(e) => setServiceChargeEnabled(e.target.checked)}
+                    className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                  />
+                  <label className="font-bold text-sm sm:text-base">{t('serviceCharge')}</label>
+                </div>
+                {serviceChargeEnabled && (
+                  <div className="text-xs text-gray-600 dark:text-gray-400">
+                    {serviceChargeCalculationType === 'percentage' 
+                      ? `${serviceChargePercent}% of subtotal`
+                      : `Fixed ${formatNumber(serviceChargeFixedAmount)} THB`
+                    }
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  value={serviceChargePercent}
-                  onChange={(e) => setServiceChargePercent(Number(e.target.value))}
-                  disabled={!serviceChargeEnabled}
-                  className="w-16 sm:w-20 border-2 border-black dark:border-white p-2 rounded bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 disabled:opacity-50"
-                />
-                <span className="text-sm sm:text-base">%</span>
-              </div>
-              <div className="flex-1 text-right">
-                <span className="font-mono text-sm sm:text-base">
-                  {serviceChargeEnabled ? formatNumber(calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)) : '0'} {t('thb')}
+              
+              {serviceChargeEnabled && (
+                <div className="space-y-3">
+                  {/* Calculation Type Selection */}
+                  <div className="flex items-center gap-4 p-2 bg-white/50 dark:bg-gray-600 rounded-lg border border-gray-300 dark:border-gray-500">
+                    <label className={`flex items-center gap-2 text-sm cursor-pointer transition-all duration-200 ${
+                      serviceChargeCalculationType === 'percentage' 
+                        ? 'text-blue-600 dark:text-blue-400 font-semibold' 
+                        : 'text-gray-600 dark:text-gray-400'
+                    }`}>
+                      <input
+                        type="radio"
+                        checked={serviceChargeCalculationType === 'percentage'}
+                        onChange={() => setServiceChargeCalculationType('percentage')}
+                        className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                      />
+                      <span>Percentage (%)</span>
+                    </label>
+                    <label className={`flex items-center gap-2 text-sm cursor-pointer transition-all duration-200 ${
+                      serviceChargeCalculationType === 'fixed' 
+                        ? 'text-blue-600 dark:text-blue-400 font-semibold' 
+                        : 'text-gray-600 dark:text-gray-400'
+                    }`}>
+                      <input
+                        type="radio"
+                        checked={serviceChargeCalculationType === 'fixed'}
+                        onChange={() => setServiceChargeCalculationType('fixed')}
+                        className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                      />
+                      <span>Fixed Amount (THB)</span>
+                    </label>
+                  </div>
+                  
+                  {/* Input Field with Enhanced UI */}
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1">
+                      <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                        {serviceChargeCalculationType === 'percentage' ? 'Percentage Rate' : 'Fixed Amount'}
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="0"
+                          step={serviceChargeCalculationType === 'percentage' ? "0.1" : "1"}
+                          value={serviceChargeCalculationType === 'percentage' ? serviceChargePercent : serviceChargeFixedAmount}
+                          onChange={(e) => {
+                            const value = Number(e.target.value);
+                            if (serviceChargeCalculationType === 'percentage') {
+                              setServiceChargePercent(value);
+                            } else {
+                              setServiceChargeFixedAmount(value);
+                            }
+                          }}
+                          className="flex-1 border-2 border-black dark:border-white p-2 rounded bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
+                          placeholder={serviceChargeCalculationType === 'percentage' ? '10.0' : '100'}
+                        />
+                        <span className="text-sm font-mono min-w-[30px]">
+                          {serviceChargeCalculationType === 'percentage' ? '%' : t('thb')}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {/* Quick Preset Buttons for Percentage */}
+                    {serviceChargeCalculationType === 'percentage' && (
+                      <div className="flex flex-col gap-1">
+                        <label className="text-xs text-gray-600 dark:text-gray-400">Quick Set:</label>
+                        <div className="flex gap-1">
+                          {[5, 10, 15, 20].map((percent) => (
+                            <button
+                              key={percent}
+                              onClick={() => setServiceChargePercent(percent)}
+                              className={`px-2 py-1 text-xs rounded border transition-all duration-200 ${
+                                serviceChargePercent === percent
+                                  ? 'bg-blue-500 text-white border-blue-500'
+                                  : 'bg-white/50 dark:bg-gray-600 border-gray-300 dark:border-gray-500 hover:bg-blue-100 dark:hover:bg-blue-900/30'
+                              }`}
+                            >
+                              {percent}%
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Calculation Preview */}
+                  {orders.length > 0 && (
+                    <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-700">
+                      <div className="text-xs text-green-700 dark:text-green-400 font-medium">
+                        Calculation Preview:
+                      </div>
+                      <div className="text-xs text-green-600 dark:text-green-300">
+                        {serviceChargeCalculationType === 'percentage' 
+                          ? `${formatNumber(orders.reduce((sum, order) => sum + order.value, 0))} × ${serviceChargePercent}% = ${formatNumber(calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent))} THB`
+                          : `Fixed amount: ${formatNumber(serviceChargeFixedAmount)} THB (distributed proportionally)`
+                        }
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-600 dark:text-gray-400">Total Service Charge:</span>
+                <span className="font-mono text-sm sm:text-base font-bold">
+                  {serviceChargeEnabled ? (
+                    serviceChargeCalculationType === 'percentage' 
+                      ? formatNumber(calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent))
+                      : formatNumber(serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                  ) : '0'} {t('thb')}
                 </span>
               </div>
             </div>
 
             {/* VAT Section */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white/50 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white">
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={vatEnabled}
-                  onChange={(e) => setVatEnabled(e.target.checked)}
-                  className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
-                />
-                <label className="font-bold text-sm sm:text-base">{t('vat')} (อาหาร + {t('serviceCharge')})</label>
+            <div className={`space-y-3 p-3 rounded-lg border-2 transition-all duration-300 ${
+              vatEnabled 
+                ? 'bg-purple-50/80 dark:bg-purple-900/20 border-purple-400 dark:border-purple-400' 
+                : 'bg-white/50 dark:bg-gray-700 border-black dark:border-white'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={vatEnabled}
+                    onChange={(e) => setVatEnabled(e.target.checked)}
+                    className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                  />
+                  <label className="font-bold text-sm sm:text-base">{t('vat')} (อาหาร + {t('serviceCharge')})</label>
+                </div>
+                {vatEnabled && (
+                  <div className="text-xs text-gray-600 dark:text-gray-400">
+                    {vatCalculationType === 'percentage' 
+                      ? `${vatPercent}% of (subtotal + service charge)`
+                      : `Fixed ${formatNumber(vatFixedAmount)} THB`
+                    }
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  value={vatPercent}
-                  onChange={(e) => setVatPercent(Number(e.target.value))}
-                  disabled={!vatEnabled}
-                  className="w-16 sm:w-20 border-2 border-black dark:border-white p-2 rounded bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 disabled:opacity-50"
-                />
-                <span className="text-sm sm:text-base">%</span>
-              </div>
-              <div className="flex-1 text-right">
-                <span className="font-mono text-sm sm:text-base">
-                  {vatEnabled ? formatNumber(calculateVatAmount(
-                    orders.reduce((sum, order) => sum + order.value, 0), 
-                    vatEnabled, 
-                    vatPercent, 
-                    calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
-                  )) : '0'} {t('thb')}
+              
+              {vatEnabled && (
+                <div className="space-y-3">
+                  {/* Calculation Type Selection */}
+                  <div className="flex items-center gap-4 p-2 bg-white/50 dark:bg-gray-600 rounded-lg border border-gray-300 dark:border-gray-500">
+                    <label className={`flex items-center gap-2 text-sm cursor-pointer transition-all duration-200 ${
+                      vatCalculationType === 'percentage' 
+                        ? 'text-purple-600 dark:text-purple-400 font-semibold' 
+                        : 'text-gray-600 dark:text-gray-400'
+                    }`}>
+                      <input
+                        type="radio"
+                        checked={vatCalculationType === 'percentage'}
+                        onChange={() => setVatCalculationType('percentage')}
+                        className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                      />
+                      <span>Percentage (%)</span>
+                    </label>
+                    <label className={`flex items-center gap-2 text-sm cursor-pointer transition-all duration-200 ${
+                      vatCalculationType === 'fixed' 
+                        ? 'text-purple-600 dark:text-purple-400 font-semibold' 
+                        : 'text-gray-600 dark:text-gray-400'
+                    }`}>
+                      <input
+                        type="radio"
+                        checked={vatCalculationType === 'fixed'}
+                        onChange={() => setVatCalculationType('fixed')}
+                        className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
+                      />
+                      <span>Fixed Amount (THB)</span>
+                    </label>
+                  </div>
+                  
+                  {/* Input Field with Enhanced UI */}
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1">
+                      <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                        {vatCalculationType === 'percentage' ? 'Percentage Rate' : 'Fixed Amount'}
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="0"
+                          step={vatCalculationType === 'percentage' ? "0.1" : "1"}
+                          value={vatCalculationType === 'percentage' ? vatPercent : vatFixedAmount}
+                          onChange={(e) => {
+                            const value = Number(e.target.value);
+                            if (vatCalculationType === 'percentage') {
+                              setVatPercent(value);
+                            } else {
+                              setVatFixedAmount(value);
+                            }
+                          }}
+                          className="flex-1 border-2 border-black dark:border-white p-2 rounded bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
+                          placeholder={vatCalculationType === 'percentage' ? '7.0' : '100'}
+                        />
+                        <span className="text-sm font-mono min-w-[30px]">
+                          {vatCalculationType === 'percentage' ? '%' : t('thb')}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {/* Quick Preset Buttons for Percentage */}
+                    {vatCalculationType === 'percentage' && (
+                      <div className="flex flex-col gap-1">
+                        <label className="text-xs text-gray-600 dark:text-gray-400">Quick Set:</label>
+                        <div className="flex gap-1">
+                          {[7, 10, 15, 20].map((percent) => (
+                            <button
+                              key={percent}
+                              onClick={() => setVatPercent(percent)}
+                              className={`px-2 py-1 text-xs rounded border transition-all duration-200 ${
+                                vatPercent === percent
+                                  ? 'bg-purple-500 text-white border-purple-500'
+                                  : 'bg-white/50 dark:bg-gray-600 border-gray-300 dark:border-gray-500 hover:bg-purple-100 dark:hover:bg-purple-900/30'
+                              }`}
+                            >
+                              {percent}%
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Calculation Preview */}
+                  {orders.length > 0 && (
+                    <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-700">
+                      <div className="text-xs text-green-700 dark:text-green-400 font-medium">
+                        Calculation Preview:
+                      </div>
+                      <div className="text-xs text-green-600 dark:text-green-300">
+                        {vatCalculationType === 'percentage' 
+                          ? `${formatNumber(orders.reduce((sum, order) => sum + order.value, 0) + (serviceChargeEnabled ? (serviceChargeCalculationType === 'percentage' ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent) : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)) : 0))} × ${vatPercent}% = ${formatNumber(calculateVatAmount(orders.reduce((sum, order) => sum + order.value, 0), vatEnabled, vatPercent, serviceChargeCalculationType === 'percentage' ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent) : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)))} THB`
+                          : `Fixed amount: ${formatNumber(vatFixedAmount)} THB (distributed proportionally)`
+                        }
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-600 dark:text-gray-400">Total VAT:</span>
+                <span className="font-mono text-sm sm:text-base font-bold">
+                  {vatEnabled ? (
+                    vatCalculationType === 'percentage' 
+                      ? formatNumber(calculateVatAmount(
+                          orders.reduce((sum, order) => sum + order.value, 0), 
+                          vatEnabled, 
+                          vatPercent, 
+                          serviceChargeCalculationType === 'percentage'
+                            ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                            : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                        ))
+                      : formatNumber(vatFixedAmount > 0 ? vatFixedAmount : 0)
+                  ) : '0'} {t('thb')}
                 </span>
               </div>
             </div>
 
             {/* Total with Charges */}
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-3 bg-[#829aff]/20 dark:bg-[#829aff]/20 rounded-lg border-2 border-[#829aff]">
-              <span className="font-bold text-base sm:text-lg">{t('totalAmount')} (รวม{t('serviceCharge')})</span>
-              <span className="font-bold font-mono text-base sm:text-lg">
-                {formatNumber(calculateTotalWithCharges(
-                  orders.reduce((sum, order) => sum + order.value, 0),
-                  vatEnabled,
-                  vatPercent,
-                  serviceChargeEnabled,
-                  serviceChargePercent
-                ))} {t('thb')}
-              </span>
+            <div className="space-y-3 p-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg border-2 border-[#829aff] shadow-lg">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-lg sm:text-xl text-gray-800 dark:text-white">
+                  {t('totalAmount')} (รวม{t('serviceCharge')} + {t('vat')})
+                </h3>
+                <div className="text-right">
+                  <div className="font-bold font-mono text-xl sm:text-2xl text-[#829aff]">
+                    {formatNumber(
+                      orders.reduce((sum, order) => sum + order.value, 0) +
+                      (serviceChargeEnabled ? (
+                        serviceChargeCalculationType === 'percentage' 
+                          ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                          : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                      ) : 0) +
+                      (vatEnabled ? (
+                        vatCalculationType === 'percentage' 
+                          ? calculateVatAmount(
+                              orders.reduce((sum, order) => sum + order.value, 0), 
+                              vatEnabled, 
+                              vatPercent, 
+                              serviceChargeCalculationType === 'percentage'
+                                ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                                : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                            )
+                          : (vatFixedAmount > 0 ? vatFixedAmount : 0)
+                      ) : 0)
+                    )} {t('thb')}
+                  </div>
+                </div>
+              </div>
+              
+              {/* Breakdown */}
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between items-center py-1 border-b border-gray-200 dark:border-gray-600">
+                  <span className="text-gray-600 dark:text-gray-400">Subtotal:</span>
+                  <span className="font-mono font-medium">{formatNumber(orders.reduce((sum, order) => sum + order.value, 0))} {t('thb')}</span>
+                </div>
+                
+                {serviceChargeEnabled && (
+                  <div className="flex justify-between items-center py-1 border-b border-gray-200 dark:border-gray-600">
+                    <span className="text-blue-600 dark:text-blue-400 font-medium">
+                      {t('serviceCharge')} ({serviceChargeCalculationType === 'percentage' ? `${serviceChargePercent}%` : 'Fixed'}):
+                    </span>
+                    <span className="font-mono font-medium text-blue-600 dark:text-blue-400">
+                      {formatNumber(
+                        serviceChargeCalculationType === 'percentage' 
+                          ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                          : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                      )} {t('thb')}
+                    </span>
+                  </div>
+                )}
+                
+                {vatEnabled && (
+                  <div className="flex justify-between items-center py-1 border-b border-gray-200 dark:border-gray-600">
+                    <span className="text-purple-600 dark:text-purple-400 font-medium">
+                      {t('vat')} ({vatCalculationType === 'percentage' ? `${vatPercent}%` : 'Fixed'}):
+                    </span>
+                    <span className="font-mono font-medium text-purple-600 dark:text-purple-400">
+                      {formatNumber(
+                        vatCalculationType === 'percentage' 
+                          ? calculateVatAmount(
+                              orders.reduce((sum, order) => sum + order.value, 0), 
+                              vatEnabled, 
+                              vatPercent, 
+                              serviceChargeCalculationType === 'percentage'
+                                ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                                : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                            )
+                          : (vatFixedAmount > 0 ? vatFixedAmount : 0)
+                      )} {t('thb')}
+                    </span>
+                  </div>
+                )}
+                
+                <div className="flex justify-between items-center pt-2">
+                  <span className="font-bold text-gray-800 dark:text-white">Grand Total:</span>
+                  <span className="font-bold font-mono text-lg text-[#829aff]">
+                    {formatNumber(
+                      orders.reduce((sum, order) => sum + order.value, 0) +
+                      (serviceChargeEnabled ? (
+                        serviceChargeCalculationType === 'percentage' 
+                          ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                          : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                      ) : 0) +
+                      (vatEnabled ? (
+                        vatCalculationType === 'percentage' 
+                          ? calculateVatAmount(
+                              orders.reduce((sum, order) => sum + order.value, 0), 
+                              vatEnabled, 
+                              vatPercent, 
+                              serviceChargeCalculationType === 'percentage'
+                                ? calculateServiceChargeAmount(orders.reduce((sum, order) => sum + order.value, 0), serviceChargeEnabled, serviceChargePercent)
+                                : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount : 0)
+                            )
+                          : (vatFixedAmount > 0 ? vatFixedAmount : 0)
+                      ) : 0)
+                    )} {t('thb')}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
           <div className="mt-4">
             <h3 className="font-bold text-base sm:text-lg mb-3">{t('people')}</h3>
             <div className="overflow-x-auto">
-              <div className="min-w-full bg-white/80 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white">
+              <div className="bg-white/80 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white"
+                   style={{
+                     minWidth: serviceChargeEnabled && vatEnabled 
+                       ? '700px'
+                       : serviceChargeEnabled || vatEnabled 
+                       ? '600px'
+                       : '500px'
+                   }}>
                 {/* Header */}
-                <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1 sm:gap-2 p-2 sm:p-3 font-bold text-xs sm:text-sm border-b-2 border-black dark:border-white bg-gray-100 dark:bg-gray-600">
-                  <div className="col-span-2 sm:col-span-2 md:col-span-3">{t('name')}</div>
-                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">{t('paid')}</div>
-                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">{t('owes')}</div>
-                  {serviceChargeEnabled && <div className="col-span-1 text-right hidden sm:block">{t('serviceCharge')}</div>}
-                  {vatEnabled && <div className="col-span-1 text-right hidden sm:block">{t('vat')}</div>}
-                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">{t('total')}</div>
-                  <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right">{t('finalBalance')}</div>
+                <div className="grid gap-1 sm:gap-2 p-2 sm:p-3 font-bold text-xs sm:text-sm border-b-2 border-black dark:border-white bg-gray-100 dark:bg-gray-600"
+                     style={{
+                       gridTemplateColumns: serviceChargeEnabled && vatEnabled 
+                         ? 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
+                         : serviceChargeEnabled || vatEnabled 
+                         ? 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
+                         : 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
+                     }}>
+                  <div className="truncate">{t('name')}</div>
+                  <div className="text-right truncate">{t('paid')}</div>
+                  <div className="text-right truncate">{t('owes')}</div>
+                  {serviceChargeEnabled && <div className="text-right truncate">{t('serviceCharge')}</div>}
+                  {vatEnabled && <div className="text-right truncate">{t('vat')}</div>}
+                  <div className="text-right truncate">{t('total')}</div>
+                  <div className="text-right truncate">{t('finalBalance')}</div>
                 </div>
                 
                 {/* Person rows */}
                 {people.map((person) => {
-                  const { paid, owes, vatAmount, serviceChargeAmount, totalOwes, balance } = calculatePersonBalanceWithCharges(
-                    person.name, 
-                    orders, 
-                    vatEnabled, 
-                    vatPercent, 
-                    serviceChargeEnabled, 
-                    serviceChargePercent
-                  );
+                  // Calculate person's share of fixed amounts
+                  const personShare = orders.reduce((sum, order) => {
+                    if (order.selectedPeople.includes(person.name)) {
+                      return sum + (order.value / order.selectedPeople.length);
+                    }
+                    return sum;
+                  }, 0);
+                  
+                  const totalSubtotal = orders.reduce((sum, order) => sum + order.value, 0);
+                  const personShareRatio = totalSubtotal > 0 ? personShare / totalSubtotal : 0;
+                  
+                  // Calculate service charge for this person
+                  const personServiceCharge = serviceChargeEnabled ? (
+                    serviceChargeCalculationType === 'percentage' 
+                      ? (personShare * serviceChargePercent) / 100
+                      : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount * personShareRatio : 0)
+                  ) : 0;
+                  
+                  // Calculate VAT for this person
+                  const personVat = vatEnabled ? (
+                    vatCalculationType === 'percentage'
+                      ? ((personShare + personServiceCharge) * vatPercent) / 100
+                      : (vatFixedAmount > 0 ? vatFixedAmount * personShareRatio : 0)
+                  ) : 0;
+                  
+                  const personPaid = orders.reduce((sum, order) => {
+                    if (order.payer === person.name) {
+                      return sum + order.value;
+                    }
+                    return sum;
+                  }, 0);
+                  
+                  const totalOwes = personShare + personServiceCharge + personVat;
+                  const balance = personPaid - totalOwes;
                   return (
-                    <div key={person.name} className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm border-b border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600/50">
-                      <div className="col-span-2 sm:col-span-2 md:col-span-3 font-medium break-words">{person.name}</div>
-                      <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono">{formatNumber(paid)}</div>
-                      <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono">{formatNumber(owes)}</div>
+                    <div key={person.name} className="grid gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm border-b border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600/50"
+                         style={{
+                           gridTemplateColumns: serviceChargeEnabled && vatEnabled 
+                             ? 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
+                             : serviceChargeEnabled || vatEnabled 
+                             ? 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
+                             : 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
+                         }}>
+                      <div className="font-medium truncate" title={person.name}>{person.name}</div>
+                      <div className="text-right font-mono truncate">{formatNumber(personPaid)}</div>
+                      <div className="text-right font-mono truncate">{formatNumber(personShare)}</div>
                       {serviceChargeEnabled && (
-                        <div className="col-span-1 text-right font-mono text-xs hidden sm:block">{formatNumber(serviceChargeAmount)}</div>
+                        <div className="text-right font-mono text-xs truncate">{formatNumber(personServiceCharge)}</div>
                       )}
                       {vatEnabled && (
-                        <div className="col-span-1 text-right font-mono text-xs hidden sm:block">{formatNumber(vatAmount)}</div>
+                        <div className="text-right font-mono text-xs truncate">{formatNumber(personVat)}</div>
                       )}
-                      <div className="col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono font-bold">{formatNumber(totalOwes)}</div>
-                      <div className={`col-span-1 sm:col-span-1 md:col-span-2 text-right font-mono font-bold ${
+                      <div className="text-right font-mono font-bold truncate">{formatNumber(totalOwes)}</div>
+                      <div className={`text-right font-mono font-bold truncate ${
                         balance >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                       }`}>
                         {formatNumber(balance)}
@@ -394,7 +797,80 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
           <div className="mt-6">
             <h3 className="font-bold text-base sm:text-lg mb-3">วิธีชำระเงิน</h3>
             {(() => {
-              const paymentDetails = calculatePaymentDetails(people, orders, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent);
+              // Create a custom payment details calculation that handles both percentage and fixed amounts
+              const balances = people.map(person => {
+                const personShare = orders.reduce((sum, order) => {
+                  if (order.selectedPeople.includes(person.name)) {
+                    return sum + (order.value / order.selectedPeople.length);
+                  }
+                  return sum;
+                }, 0);
+                
+                const totalSubtotal = orders.reduce((sum, order) => sum + order.value, 0);
+                const personShareRatio = totalSubtotal > 0 ? personShare / totalSubtotal : 0;
+                
+                const personServiceCharge = serviceChargeEnabled ? (
+                  serviceChargeCalculationType === 'percentage' 
+                    ? (personShare * serviceChargePercent) / 100
+                    : (serviceChargeFixedAmount > 0 ? serviceChargeFixedAmount * personShareRatio : 0)
+                ) : 0;
+                
+                const personVat = vatEnabled ? (
+                  vatCalculationType === 'percentage'
+                    ? ((personShare + personServiceCharge) * vatPercent) / 100
+                    : (vatFixedAmount > 0 ? vatFixedAmount * personShareRatio : 0)
+                ) : 0;
+                
+                const personPaid = orders.reduce((sum, order) => {
+                  if (order.payer === person.name) {
+                    return sum + order.value;
+                  }
+                  return sum;
+                }, 0);
+                
+                const totalOwes = personShare + personServiceCharge + personVat;
+                const balance = personPaid - totalOwes;
+                
+                return { name: person.name, balance };
+              });
+
+              const debtors = balances.filter(p => p.balance < 0).sort((a, b) => a.balance - b.balance);
+              const creditors = balances.filter(p => p.balance > 0).sort((a, b) => b.balance - a.balance);
+
+              const paymentDetails = [];
+              
+              if (creditors.length === 1) {
+                const creditor = creditors[0];
+                debtors.forEach((debtor) => {
+                  const paymentAmount = Math.abs(debtor.balance);
+                  if (paymentAmount > 0) {
+                    paymentDetails.push({
+                      from: debtor.name,
+                      to: creditor.name,
+                      amount: Math.round(paymentAmount)
+                    });
+                  }
+                });
+              } else {
+                const remainingCreditorBalances = creditors.map(c => ({ ...c }));
+                for (const debtor of debtors) {
+                  let remainingDebt = Math.abs(debtor.balance);
+                  for (let i = 0; i < remainingCreditorBalances.length; i++) {
+                    const creditor = remainingCreditorBalances[i];
+                    if (remainingDebt <= 0 || creditor.balance <= 0) continue;
+                    const paymentAmount = Math.min(remainingDebt, creditor.balance);
+                    if (paymentAmount > 0) {
+                      paymentDetails.push({
+                        from: debtor.name,
+                        to: creditor.name,
+                        amount: Math.round(paymentAmount)
+                      });
+                      remainingDebt -= paymentAmount;
+                      creditor.balance -= paymentAmount;
+                    }
+                  }
+                }
+              }
               if (paymentDetails.length === 0) {
                 return <p className="font-bold text-blue-800 dark:text-blue-400">ทุกคนจ่ายครบแล้ว!</p>;
               }

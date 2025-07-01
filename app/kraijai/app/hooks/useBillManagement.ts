@@ -39,8 +39,12 @@ export const useBillManagement = () => {
   // VAT and Service Charge state
   const [vatEnabled, setVatEnabled] = useState(true);
   const [vatPercent, setVatPercent] = useState(7);
+  const [vatCalculationType, setVatCalculationType] = useState<'percentage' | 'fixed'>('percentage');
+  const [vatFixedAmount, setVatFixedAmount] = useState(0);
   const [serviceChargeEnabled, setServiceChargeEnabled] = useState(true);
   const [serviceChargePercent, setServiceChargePercent] = useState(10);
+  const [serviceChargeCalculationType, setServiceChargeCalculationType] = useState<'percentage' | 'fixed'>('percentage');
+  const [serviceChargeFixedAmount, setServiceChargeFixedAmount] = useState(0);
 
   const [newName, setNewName] = useState('');
   const [newPromptpay, setNewPromptpay] = useState('');
@@ -306,8 +310,12 @@ export const useBillManagement = () => {
         paymentInfo,
         vatEnabled,
         vatPercent,
+        vatCalculationType,
+        vatFixedAmount,
         serviceChargeEnabled,
-        serviceChargePercent
+        serviceChargePercent,
+        serviceChargeCalculationType,
+        serviceChargeFixedAmount
       );
       toast.success('Changes saved successfully');
     } catch (error) {
@@ -315,7 +323,7 @@ export const useBillManagement = () => {
       toast.error('Failed to save changes');
       throw error;
     }
-  }, [people, orders, paymentInfo, vatEnabled, vatPercent, serviceChargeEnabled, serviceChargePercent]);
+  }, [people, orders, paymentInfo, vatEnabled, vatPercent, vatCalculationType, vatFixedAmount, serviceChargeEnabled, serviceChargePercent, serviceChargeCalculationType, serviceChargeFixedAmount]);
 
   const resetForm = useCallback(() => {
     setPeople([]);
@@ -346,8 +354,12 @@ export const useBillManagement = () => {
     // Reset VAT and service charge to defaults
     setVatEnabled(true);
     setVatPercent(7);
+    setVatCalculationType('percentage');
+    setVatFixedAmount(0);
     setServiceChargeEnabled(true);
     setServiceChargePercent(10);
+    setServiceChargeCalculationType('percentage');
+    setServiceChargeFixedAmount(0);
   }, []);
 
   return {
@@ -400,10 +412,18 @@ export const useBillManagement = () => {
     setVatEnabled,
     vatPercent,
     setVatPercent,
+    vatCalculationType,
+    setVatCalculationType,
+    vatFixedAmount,
+    setVatFixedAmount,
     serviceChargeEnabled,
     setServiceChargeEnabled,
     serviceChargePercent,
     setServiceChargePercent,
+    serviceChargeCalculationType,
+    setServiceChargeCalculationType,
+    serviceChargeFixedAmount,
+    setServiceChargeFixedAmount,
 
     // Handlers
     handleAddPerson,
