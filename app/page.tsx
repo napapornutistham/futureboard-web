@@ -6,10 +6,11 @@ import Hero from './components/Hero';
 import HowWeWork from './components/HowWeWork';
 import OurProject from './components/OurProject';
 import AboutUs from './components/AboutUs';
-import Contact from './components/Contact';
+import Team from './components/Team';
 import Footer from './components/Footer';
 import GoToTop from './components/GoToTop';
-import Blog from './components/Blog';
+// import Blog from './components/Blog';
+import ContactUs from './components/ContactUs';
 
 export default function Home() {
   const [activeSection, setActiveSection] = useState('company');
@@ -31,8 +32,9 @@ export default function Home() {
         <HowWeWork />
         <OurProject />
         <AboutUs />
-        <Blog />
-        <Contact />
+        {/* <Blog /> should be added later once we have content */}
+        <Team />
+        <ContactUs />
       </main>
 
       <Footer />

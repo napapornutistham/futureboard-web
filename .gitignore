@@ -53,3 +53,7 @@ next-env.d.ts
 # /public/static  # Uncomment if you want to ignore static files
 
 ai-docs/instructions/*
+
+.env
+.env.*
+!.env.default
