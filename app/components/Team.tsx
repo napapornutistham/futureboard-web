@@ -6,7 +6,7 @@ const spaceGrotesk = Space_Grotesk({
   weight: ['400', '500', '700'],
 });
 
-const Contact = () => {
+const Team = () => {
   const teamMembers = [
     {
       name: "Champ",
@@ -56,4 +56,4 @@ const Contact = () => {
   );
 };
 
-export default Contact; 
+export default Team; 

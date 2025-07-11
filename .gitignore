@@ -51,3 +51,9 @@ next-env.d.ts
 # Optional
 # /public/images  # Uncomment if you want to ignore images
 # /public/static  # Uncomment if you want to ignore static files
+
+ai-docs/instructions/*
+
+.env
+.env.*
+!.env.default
