@@ -23,7 +23,7 @@ const Hero = () => {
           <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
         </button>
         <button className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#111827] text-[#E6FF74] rounded-lg hover:bg-[#1F2937] transition-colors text-sm sm:text-base">
-          <a href="https://gensume.futureboard.xyz/" target="_blank" rel="noopener noreferrer"><span>Gensume</span></a>
+          <a href="https://gensume.com" target="_blank" rel="noopener noreferrer"><span>Gensume</span></a>
           <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
         </button>
       </div>
