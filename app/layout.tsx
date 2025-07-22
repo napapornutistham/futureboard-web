@@ -33,13 +33,23 @@ keywords: "technology, web development, mobile apps, digital solutions, innovati
     description: 'Creating simple, smart digital tools that improve everyday life. From bill-splitting apps to career acceleration platforms - technology that empowers success.',
     url: 'https://futureboard.xyz',
     siteName: 'FutureBoard',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Futureboard - Building Tomorrow\'s Solutions Today',
+        type: 'image/png',
+      },
+    ],
     locale: 'en_US',
     type: 'website',
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: "Futureboard - Building Tomorrow's Solutions Today",
     description: 'Creating simple, smart digital tools that improve everyday life. From bill-splitting apps to career acceleration platforms - technology that empowers success.',
+    images: ['/opengraph-image'],
     creator: '@futureboard',
   },
   alternates: {
