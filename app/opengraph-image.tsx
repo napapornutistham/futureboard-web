@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 export const alt = 'Futureboard - Building Tomorrow\'s Solutions Today';
 export const size = {
@@ -34,6 +34,7 @@ export default async function Image() {
             width: '100%',
             height: '100%',
             zIndex: 1,
+            display: 'flex',
           }}
         >
           <div
@@ -82,6 +83,10 @@ export default async function Image() {
             textAlign: 'center',
             zIndex: 2,
             padding: '60px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
           <div
@@ -91,6 +96,7 @@ export default async function Image() {
               color: '#111827',
               marginBottom: '20px',
               letterSpacing: '-2px',
+              display: 'block',
             }}
           >
             FUTUREBOARD
@@ -103,6 +109,7 @@ export default async function Image() {
               marginBottom: '30px',
               maxWidth: '800px',
               lineHeight: 1.3,
+              display: 'block',
             }}
           >
             Building Tomorrow's Solutions Today
@@ -112,6 +119,7 @@ export default async function Image() {
               fontSize: '24px',
               color: '#6B7280',
               fontWeight: 400,
+              display: 'block',
             }}
           >
             Smart Digital Products • Web Development • Mobile Apps
