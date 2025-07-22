@@ -35,7 +35,7 @@ keywords: "technology, web development, mobile apps, digital solutions, innovati
     siteName: 'FutureBoard',
     images: [
       {
-        url: '/opengraph-image',
+        url: 'https://futureboard.xyz/opengraph-image',
         width: 1200,
         height: 630,
         alt: 'Futureboard - Building Tomorrow\'s Solutions Today',
@@ -79,6 +79,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <meta property="og:image" content="https://www.futureboard.xyz/opengraph-image" />
         <Script
           src={`https://www.google.com/recaptcha/api.js?render=${process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}`}
           strategy="afterInteractive"
