@@ -31,11 +31,11 @@ keywords: "technology, web development, mobile apps, digital solutions, innovati
   openGraph: {
     title: "Futureboard - Building Tomorrow's Solutions Today",
     description: 'Creating simple, smart digital tools that improve everyday life. From bill-splitting apps to career acceleration platforms - technology that empowers success.',
-    url: 'https://futureboard.xyz',
+    url: 'https://futureboayoudomain.com',
     siteName: 'FutureBoard',
     images: [
       {
-        url: 'https://futureboard.xyz/opengraph-image',
+        url: '/images/c.jpg',
         width: 1200,
         height: 630,
         alt: 'Futureboard - Building Tomorrow\'s Solutions Today',
@@ -49,7 +49,7 @@ keywords: "technology, web development, mobile apps, digital solutions, innovati
     card: 'summary_large_image',
     title: "Futureboard - Building Tomorrow's Solutions Today",
     description: 'Creating simple, smart digital tools that improve everyday life. From bill-splitting apps to career acceleration platforms - technology that empowers success.',
-    images: ['https://futureboard.xyz/opengraph-image'],
+    images: ['/images/c.jpg'],
     creator: '@futureboard',
   },
   alternates: {
