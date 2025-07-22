@@ -21,18 +21,29 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Futureboard - Building Tomorrow's Solutions Today",
-  description: "Futureboard is a forward-thinking technology company specializing in innovative web applications, mobile solutions, and digital experiences that shape the future of how we interact with technology.",
-  keywords: "technology, web development, mobile apps, digital solutions, innovation, Futureboard",
+title: "Futureboard - Building Tomorrow's Solutions Today",
+description: "Futureboard is a forward-thinking technology company specializing in innovative web applications, mobile solutions, and digital experiences that shape the future of how we interact with technology.",
+keywords: "technology, web development, mobile apps, digital solutions, innovation, Futureboard",
+  authors: [{ name: 'FutureBoard Team' }],
+  creator: 'FutureBoard',
+  publisher: 'FutureBoard',
+  robots: 'index, follow',
   openGraph: {
     title: "Futureboard - Building Tomorrow's Solutions Today",
-    description: "Futureboard is a forward-thinking technology company specializing in innovative web applications, mobile solutions, and digital experiences that shape the future of how we interact with technology.",
-    type: "website",
+    description: 'Creating simple, smart digital tools that improve everyday life. From bill-splitting apps to career acceleration platforms - technology that empowers success.',
+    url: 'https://futureboard.xyz',
+    siteName: 'FutureBoard',
+    locale: 'en_US',
+    type: 'website',
   },
   twitter: {
-    card: "summary_large_image",
+    card: 'summary',
     title: "Futureboard - Building Tomorrow's Solutions Today",
-    description: "Futureboard is a forward-thinking technology company specializing in innovative web applications, mobile solutions, and digital experiences that shape the future of how we interact with technology.",
+    description: 'Creating simple, smart digital tools that improve everyday life. From bill-splitting apps to career acceleration platforms - technology that empowers success.',
+    creator: '@futureboard',
+  },
+  alternates: {
+    canonical: 'https://futureboard.xyz',
   },
 };
 
