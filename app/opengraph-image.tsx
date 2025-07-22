@@ -1,5 +1,4 @@
 import { ImageResponse } from 'next/og';
-import OgImage from '@/components/OgImage';
 
 export const runtime = 'edge';
 
