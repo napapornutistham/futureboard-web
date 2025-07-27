@@ -165,11 +165,12 @@ export default function KraiJaiList() {
       // Get all bill IDs
       const billIds = billSessions.map(session => session.bill_id);
 
-      // Fetch all bill data in a single query
+      // Fetch all bill data in a single query, excluding group bills
       const { data: billsData, error: billsError } = await supabase
         .from('shared_bills')
         .select('*')
-        .in('id', billIds);
+        .in('id', billIds)
+        .is('group_bill_id', null); // Only get bills that are NOT in a group
 
       if (billsError) {
         console.error('Error fetching bills data:', billsError);
@@ -178,6 +179,12 @@ export default function KraiJaiList() {
         return;
       }
 
+      // Create a set of non-group bill IDs for filtering sessions
+      const nonGroupBillIds = new Set(billsData?.map(bill => bill.id) || []);
+
+      // Filter out sessions for group bills
+      const nonGroupSessions = billSessions.filter(session => nonGroupBillIds.has(session.bill_id));
+
       // Create a map of bill data for quick lookup
       const billsDataMap = new Map();
       billsData?.forEach(bill => {
@@ -185,7 +192,7 @@ export default function KraiJaiList() {
       });
 
       // Combine session data with bill data
-      const transformedBills: BillWithData[] = billSessions.map(session => ({
+      const transformedBills: BillWithData[] = nonGroupSessions.map(session => ({
         bill_id: session.bill_id,
         is_active: session.is_active,
         created_at: session.created_at,
@@ -341,7 +348,7 @@ export default function KraiJaiList() {
             <div className="flex-1 flex justify-end">
               <Link
                 href="/kraijai/app"
-                className="bg-[#829aff] text-white px-4 py-2 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono"
+                className="bg-[#829aff] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono text-sm sm:text-base touch-target"
               >
                 {t('createNewBill')}
               </Link>

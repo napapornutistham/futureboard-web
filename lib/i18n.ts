@@ -150,6 +150,59 @@ export interface Translations {
   sharedBillExpired: string;
   failedToLoadSharedBill: string;
   billLoadedSuccessfully: string;
+  
+  // Group Bills
+  groupBills: string;
+  createGroupBill: string;
+  groupBillName: string;
+  groupBillDescription: string;
+  groupBillNameRequired: string;
+  groupBillCreated: string;
+  groupBillDeleted: string;
+  groupBillUpdated: string;
+  noGroupBillsFound: string;
+  noGroupBillsDescription: string;
+  createFirstGroupBill: string;
+  groupBillSummary: string;
+  totalBills: string;
+  groupTotalAmount: string;
+  averagePerBill: string;
+  averagePerPerson: string;
+  addBillToGroup: string;
+  createNewBillInGroup: string;
+  groupBillDetails: string;
+  billsInGroup: string;
+  noBillsInGroup: string;
+  addFirstBill: string;
+  groupBillOverview: string;
+  totalPeople: string;
+  totalOrders: string;
+  groupBillStats: string;
+  editGroupBill: string;
+  deleteGroupBill: string;
+  deleteGroupBillConfirm: string;
+  groupBillNamePlaceholder: string;
+  groupBillDescriptionPlaceholder: string;
+  overview: string;
+  members: string;
+  bills: string;
+  groupMembers: string;
+  addMember: string;
+  noMembers: string;
+  member: string;
+  bill: string;
+  removeBillFromGroupConfirm: string;
+  removeBillFromGroupNote: string;
+  selectGroupMembers: string;
+  noAvailableBills: string;
+  noAvailableBillsDescription: string;
+  addBillsToGroup: string;
+  selectMembersForBill: string;
+  noMembersInGroup: string;
+  skip: string;
+  addBill: string;
+  billAddedWithMembers: string;
+  billAddedWithoutMembers: string;
 }
 
 const translations: Record<Language, Translations> = {
@@ -303,6 +356,59 @@ const translations: Record<Language, Translations> = {
     sharedBillExpired: 'บิลที่แชร์หมดอายุแล้ว',
     failedToLoadSharedBill: 'ไม่สามารถโหลดบิลที่แชร์ได้',
     billLoadedSuccessfully: 'โหลดบิลที่แชร์เรียบร้อยแล้ว',
+    
+    // Group Bills
+    groupBills: 'บิลกลุ่ม',
+    createGroupBill: 'สร้างบิลกลุ่ม',
+    groupBillName: 'ชื่อบิลกลุ่ม',
+    groupBillDescription: 'คำอธิบายบิลกลุ่ม',
+    groupBillNameRequired: 'กรุณาใส่ชื่อบิลกลุ่ม',
+    groupBillCreated: 'สร้างบิลกลุ่มเรียบร้อยแล้ว',
+    groupBillDeleted: 'ลบบิลกลุ่มเรียบร้อยแล้ว',
+    groupBillUpdated: 'อัปเดตบิลกลุ่มเรียบร้อยแล้ว',
+    noGroupBillsFound: 'ไม่พบบิลกลุ่ม',
+    noGroupBillsDescription: 'คุณยังไม่ได้สร้างบิลกลุ่มใดๆ เริ่มต้นด้วยการสร้างบิลกลุ่มแรกของคุณ!',
+    createFirstGroupBill: 'สร้างบิลกลุ่มแรกของคุณ',
+    groupBillSummary: 'สรุปบิลกลุ่ม',
+    totalBills: 'จำนวนบิลทั้งหมด',
+    groupTotalAmount: 'ยอดรวมทั้งหมด',
+    averagePerBill: 'เฉลี่ยต่อบิล',
+    averagePerPerson: 'เฉลี่ยต่อคน',
+    addBillToGroup: 'เพิ่มบิลในกลุ่ม',
+    createNewBillInGroup: 'สร้างบิลใหม่ในกลุ่ม',
+    groupBillDetails: 'รายละเอียดบิลกลุ่ม',
+    billsInGroup: 'บิลในกลุ่ม',
+    noBillsInGroup: 'ไม่มีบิลในกลุ่ม',
+    addFirstBill: 'เพิ่มบิลแรก',
+    groupBillOverview: 'ภาพรวมบิลกลุ่ม',
+    totalPeople: 'จำนวนคนทั้งหมด',
+    totalOrders: 'จำนวนออเดอร์ทั้งหมด',
+    groupBillStats: 'สถิติบิลกลุ่ม',
+    editGroupBill: 'แก้ไขบิลกลุ่ม',
+    deleteGroupBill: 'ลบบิลกลุ่ม',
+    deleteGroupBillConfirm: 'คุณแน่ใจหรือไม่ที่จะลบบิลกลุ่มนี้? การกระทำนี้จะลบบิลทั้งหมดในกลุ่มด้วย',
+    groupBillNamePlaceholder: 'เช่น: ทริปพัทยา, งานเลี้ยงวันเกิด',
+    groupBillDescriptionPlaceholder: 'คำอธิบายเพิ่มเติมเกี่ยวกับบิลกลุ่มนี้',
+    overview: 'ภาพรวม',
+    members: 'สมาชิก',
+    bills: 'บิล',
+    groupMembers: 'สมาชิกกลุ่ม',
+    addMember: 'เพิ่มสมาชิก',
+    noMembers: 'ไม่มีสมาชิก',
+    member: 'สมาชิก',
+    bill: 'บิล',
+    removeBillFromGroupConfirm: 'คุณแน่ใจหรือไม่ที่จะลบบิลนี้ออกจากกลุ่ม?',
+    removeBillFromGroupNote: 'หมายเหตุ: การลบบิลออกจากกลุ่มจะลบข้อมูลบิลทั้งหมดที่อยู่ในกลุ่มด้วย',
+    selectGroupMembers: 'เลือกสมาชิกกลุ่ม',
+    noAvailableBills: 'ไม่มีบิลที่สามารถเพิ่มได้',
+    noAvailableBillsDescription: 'คุณไม่มีบิลใดที่สามารถเพิ่มในกลุ่มนี้ได้',
+    addBillsToGroup: 'เพิ่มบิลในกลุ่ม',
+    selectMembersForBill: 'เลือกสมาชิกสำหรับบิลนี้:',
+    noMembersInGroup: 'ยังไม่มีสมาชิกในกลุ่มนี้',
+    skip: 'ข้าม',
+    addBill: 'เพิ่มบิล',
+    billAddedWithMembers: 'เพิ่มบิลในกลุ่มพร้อมสมาชิกที่เลือกแล้ว!',
+    billAddedWithoutMembers: 'เพิ่มบิลในกลุ่มโดยไม่มีสมาชิก!',
   },
   en: {
     // Common
@@ -454,6 +560,59 @@ const translations: Record<Language, Translations> = {
     sharedBillExpired: 'Shared bill expired',
     failedToLoadSharedBill: 'Failed to load shared bill',
     billLoadedSuccessfully: 'Bill loaded successfully',
+    
+    // Group Bills
+    groupBills: 'Group Bills',
+    createGroupBill: 'Create Group Bill',
+    groupBillName: 'Group Bill Name',
+    groupBillDescription: 'Group Bill Description',
+    groupBillNameRequired: 'Please enter a group bill name',
+    groupBillCreated: 'Group bill created successfully',
+    groupBillDeleted: 'Group bill deleted successfully',
+    groupBillUpdated: 'Group bill updated successfully',
+    noGroupBillsFound: 'No group bills found',
+    noGroupBillsDescription: 'You haven\'t created any group bills yet. Start by creating your first group bill!',
+    createFirstGroupBill: 'Create Your First Group Bill',
+    groupBillSummary: 'Group Bill Summary',
+    totalBills: 'Total Bills',
+    groupTotalAmount: 'Total Amount',
+    averagePerBill: 'Average per Bill',
+    averagePerPerson: 'Average per Person',
+    addBillToGroup: 'Add Bill to Group',
+    createNewBillInGroup: 'Create New Bill in Group',
+    groupBillDetails: 'Group Bill Details',
+    billsInGroup: 'Bills in Group',
+    noBillsInGroup: 'No bills in group',
+    addFirstBill: 'Add First Bill',
+    groupBillOverview: 'Group Bill Overview',
+    totalPeople: 'Total People',
+    totalOrders: 'Total Orders',
+    groupBillStats: 'Group Bill Stats',
+    editGroupBill: 'Edit Group Bill',
+    deleteGroupBill: 'Delete Group Bill',
+    deleteGroupBillConfirm: 'Are you sure you want to delete this group bill? This action will also delete all bills in the group.',
+    groupBillNamePlaceholder: 'e.g., Pattaya Trip, Birthday Party',
+    groupBillDescriptionPlaceholder: 'Additional description about this group bill',
+    overview: 'Overview',
+    members: 'Members',
+    bills: 'Bills',
+    groupMembers: 'Group Members',
+    addMember: 'Add Member',
+    noMembers: 'No members',
+    member: 'Member',
+    bill: 'Bill',
+    removeBillFromGroupConfirm: 'Are you sure you want to remove this bill from the group? This action will also delete all bill data in the group.',
+    removeBillFromGroupNote: 'Note: Removing a bill from a group will also delete all bill data in the group.',
+    selectGroupMembers: 'Select Group Members',
+    noAvailableBills: 'No Available Bills',
+    noAvailableBillsDescription: 'You don\'t have any bills that can be added to this group.',
+    addBillsToGroup: 'Add Bills to Group',
+    selectMembersForBill: 'Select members to add to this bill:',
+    noMembersInGroup: 'No members in this group yet.',
+    skip: 'Skip',
+    addBill: 'Add Bill',
+    billAddedWithMembers: 'Bill added to group with selected members!',
+    billAddedWithoutMembers: 'Bill added to group without members!',
   },
 };
 

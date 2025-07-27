@@ -401,7 +401,7 @@ const ContactUs = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`flex items-center gap-2 px-8 py-4 bg-[#111827] text-[#E6FF74] rounded-lg font-medium transition-all duration-300 ${
+                  className={`flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 bg-[#111827] text-[#E6FF74] rounded-lg font-medium transition-all duration-300 text-sm sm:text-base touch-target ${
                     isSubmitting 
                       ? 'opacity-50 cursor-not-allowed' 
                       : 'hover:bg-[#1F2937] hover:scale-105'
@@ -409,12 +409,12 @@ const ContactUs = () => {
                 >
                   {isSubmitting ? (
                     <>
-                      <div className="w-5 h-5 border-2 border-[#E6FF74] border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-[#E6FF74] border-t-transparent rounded-full animate-spin"></div>
                       Sending...
                     </>
                   ) : (
                     <>
-                      <Send className="w-5 h-5" />
+                      <Send className="w-4 h-4 sm:w-5 sm:h-5" />
                       Send Message
                     </>
                   )}

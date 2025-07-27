@@ -189,7 +189,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
         <button
           onClick={handleAddOrder}
           disabled={!newOrder || !newOrderValue || selectedPeople.length === 0 || !selectedPayer}
-          className="w-full bg-[#829aff] text-white px-6 py-3 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none"
+          className="w-full bg-[#829aff] text-white px-4 sm:px-6 py-2 sm:py-3 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none text-sm sm:text-base touch-target"
         >
           { people.length === 0 ? t('addUserFirst') : t('addMenu') }
         </button>

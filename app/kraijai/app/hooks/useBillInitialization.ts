@@ -15,6 +15,7 @@ import {
   checkExistingSession,
   createNewBill
 } from '../utils/databaseUtils';
+import { createNewBillInGroup, getGroupBillMembers } from '@/app/service/groupBill.service';
 import { isBillEmpty } from '../utils/billUtils';
 import type { UserStore } from '../../../store/user.store';
 
@@ -48,6 +49,8 @@ export const useBillInitialization = (
   const cleanupPerformedRef = useRef(false);
   const initInProgressRef = useRef(false);
   const setBillIdCalledRef = useRef(false);
+  const handleNewBillInGroupCalledRef = useRef(false);
+  const handleNewBillCalledRef = useRef(false);
 
   const initializeApp = async () => {
     if (isInitialized || initInProgressRef.current) {
@@ -88,19 +91,34 @@ export const useBillInitialization = (
           // Clean up duplicate sessions for this user
           await cleanupDuplicateSessionsForUser(profile.userId);
           
-          // Clean up orphaned empty bills only once per session
+          // Clean up orphaned empty bills only once per session with timeout
           if (!cleanupPerformedRef.current) {
             console.log('Cleaning up orphaned empty bills...');
-            await cleanupOrphanedEmptyBills();
+            try {
+              await Promise.race([
+                cleanupOrphanedEmptyBills(),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('Cleanup timeout')), 3000))
+              ]);
+            } catch (cleanupError) {
+              console.warn('Cleanup timed out or failed, continuing:', cleanupError);
+            }
             cleanupPerformedRef.current = true;
           }
           
           // Check if there's an id parameter in the URL for editing
           const editBillId = searchParams.get('id');
+          const groupBillId = searchParams.get('group');
+          const billId = searchParams.get('bill');
           
           if (editBillId) {
             await handleEditBill(profile, editBillId);
-          } else {
+          } else if (billId) {
+            await handleEditBill(profile, billId);
+          } else if (groupBillId && !handleNewBillInGroupCalledRef.current) {
+            handleNewBillInGroupCalledRef.current = true;
+            await handleNewBillInGroup(profile, groupBillId);
+          } else if (!groupBillId && !handleNewBillCalledRef.current) {
+            handleNewBillCalledRef.current = true;
             await handleNewBill(profile);
           }
         }
@@ -258,6 +276,64 @@ export const useBillInitialization = (
     }
   };
 
+  const handleNewBillInGroup = async (profile: any, groupBillId: string) => {
+    console.log('Creating new bill in group:', groupBillId);
+    
+    try {
+      const newBillId = await createNewBillInGroup(profile.userId, groupBillId);
+      
+      if (!newBillId) {
+        console.error('Error creating new bill in group');
+        toast.error('Failed to create new bill in group');
+        return;
+      }
+
+      // Check if specific members were selected
+      const selectedMemberIds = searchParams.get('members');
+      
+      if (selectedMemberIds) {
+        // Only add selected members
+        const selectedIds = selectedMemberIds.split(',');
+        const groupMembers = await getGroupBillMembers(groupBillId);
+        const selectedMembers = groupMembers.filter(member => 
+          selectedIds.includes(member.id)
+        );
+        
+        const peopleFromGroup = selectedMembers.map(member => ({
+          name: member.name,
+          value: 0,
+          promptpay: member.promptpay
+        }));
+
+        // Set only the selected people in the new bill
+        if (setPeople) {
+          setPeople(peopleFromGroup);
+        }
+      } else {
+        // No members selected, create empty bill
+        if (setPeople) {
+          setPeople([]);
+        }
+      }
+
+      console.log('Created new bill in group:', newBillId);
+      
+      // Create bill session
+      setCurrentBillId(newBillId);
+      setIsSaveEnabled(true);
+      setIsCurrentBillEmpty(true);
+      if (!setBillIdCalledRef.current) {
+        await setBillId(profile.userId, newBillId);
+        setBillIdCalledRef.current = true;
+      }
+      
+      toast.success('New bill created in group successfully!');
+    } catch (error) {
+      console.error('Error creating new bill in group:', error);
+      toast.error('Failed to create new bill in group');
+    }
+  };
+
   const handleCreateNewBill = async () => {
     if (!user?.userId || isCreatingNewBill) return;
     
@@ -344,7 +420,29 @@ export const useBillInitialization = (
   };
 
   useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (!isInitialized && !liffReady) {
+        console.warn('Initialization timeout, forcing ready state');
+        setLiffReady(true);
+        setIsInitialized(true);
+      }
+    }, 10000); // 10 second timeout
+
+    // Reset refs when searchParams change
+    const groupBillId = searchParams.get('group');
+    const editBillId = searchParams.get('id');
+    const billId = searchParams.get('bill');
+    
+    if (!groupBillId) {
+      handleNewBillInGroupCalledRef.current = false;
+    }
+    if (!editBillId && !billId && !groupBillId) {
+      handleNewBillCalledRef.current = false;
+    }
+
     initializeApp();
+
+    return () => clearTimeout(timeoutId);
   }, [searchParams]);
 
   return {

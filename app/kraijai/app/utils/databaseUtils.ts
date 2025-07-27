@@ -4,57 +4,70 @@ import { supabase } from '@/lib/supabaseClient';
 
 export const cleanupOrphanedEmptyBills = async () => {
   try {
-    // First, get all active bill IDs from sessions
-    const { data: activeBillIds, error: activeError } = await supabase
-      .from('bill_sessions')
-      .select('bill_id')
-      .eq('is_active', true);
+    // Add timeout to prevent hanging
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Cleanup timeout')), 5000)
+    );
 
-    if (activeError) {
-      console.error('Error fetching active bill IDs:', activeError);
-      return;
-    }
+    const cleanupPromise = (async () => {
+      // First, get all active bill IDs from sessions
+      const { data: activeBillIds, error: activeError } = await supabase
+        .from('bill_sessions')
+        .select('bill_id')
+        .eq('is_active', true)
+        .limit(1000); // Add limit to prevent large queries
 
-    const activeBillIdSet = new Set(activeBillIds?.map(session => session.bill_id) || []);
+      if (activeError) {
+        console.error('Error fetching active bill IDs:', activeError);
+        return;
+      }
 
-    // Then get all empty bills
-    const { data: emptyBills, error: emptyError } = await supabase
-      .from('shared_bills')
-      .select('id')
-      .eq('people', '[]')
-      .eq('orders', '[]')
-      .order('created_at', { ascending: false });
+      const activeBillIdSet = new Set(activeBillIds?.map(session => session.bill_id) || []);
 
-    if (emptyError) {
-      console.error('Error fetching empty bills:', emptyError);
-      return;
-    }
+      // Then get all empty bills with limit (excluding group bills)
+      const { data: emptyBills, error: emptyError } = await supabase
+        .from('shared_bills')
+        .select('id')
+        .eq('people', '[]')
+        .eq('orders', '[]')
+        .is('group_bill_id', null) // Only get bills that are NOT in a group
+        .order('created_at', { ascending: false })
+        .limit(100); // Limit to prevent large queries
 
-    // Filter out bills that are associated with active sessions
-    const orphanedBills = emptyBills?.filter(bill => !activeBillIdSet.has(bill.id)) || [];
+      if (emptyError) {
+        console.error('Error fetching empty bills:', emptyError);
+        return;
+      }
 
-    if (orphanedBills.length > 0) {
-      console.log(`Found ${orphanedBills.length} orphaned empty bills, cleaning up...`);
-      
-      // Keep only the most recent empty bill, delete the rest
-      const billsToDelete = orphanedBills.slice(1); // Keep the first (most recent) one
-      const billIdsToDelete = billsToDelete.map(bill => bill.id);
-      
-      if (billIdsToDelete.length > 0) {
-        const { error: deleteError } = await supabase
-          .from('shared_bills')
-          .delete()
-          .in('id', billIdsToDelete);
+      // Filter out bills that are associated with active sessions
+      const orphanedBills = emptyBills?.filter(bill => !activeBillIdSet.has(bill.id)) || [];
 
-        if (deleteError) {
-          console.error('Error deleting orphaned empty bills:', deleteError);
-        } else {
-          console.log(`Cleaned up ${billIdsToDelete.length} orphaned empty bills`);
+      if (orphanedBills.length > 1) { // Only cleanup if more than 1 orphaned bill
+        console.log(`Found ${orphanedBills.length} orphaned empty bills, cleaning up...`);
+        
+        // Keep only the most recent empty bill, delete the rest
+        const billsToDelete = orphanedBills.slice(1); // Keep the first (most recent) one
+        const billIdsToDelete = billsToDelete.map(bill => bill.id);
+        
+        if (billIdsToDelete.length > 0) {
+          const { error: deleteError } = await supabase
+            .from('shared_bills')
+            .delete()
+            .in('id', billIdsToDelete);
+
+          if (deleteError) {
+            console.error('Error deleting orphaned empty bills:', deleteError);
+          } else {
+            console.log(`Cleaned up ${billIdsToDelete.length} orphaned empty bills`);
+          }
         }
       }
-    }
+    })();
+
+    await Promise.race([cleanupPromise, timeoutPromise]);
   } catch (error) {
     console.error('Error in cleanupOrphanedEmptyBills:', error);
+    // Don't throw error to prevent app from hanging
   }
 };
 
@@ -101,6 +114,7 @@ export const findExistingEmptyBill = async (userBillIds: string[]) => {
     .select('id')
     .eq('people', '[]')
     .eq('orders', '[]')
+    .is('group_bill_id', null) // Only get bills that are NOT in a group
     .in('id', userBillIds)
     .order('created_at', { ascending: false })
     .limit(1);
@@ -144,7 +158,7 @@ export const checkExistingSession = async (userId: string, billId: string) => {
   return existingSession;
 };
 
-export const createNewBill = async () => {
+export const createNewBill = async (groupBillId?: string) => {
   const { data: newBill, error: createError } = await supabase
     .from('shared_bills')
     .insert({
@@ -164,6 +178,7 @@ export const createNewBill = async () => {
       service_charge_percent: 10,
       service_charge_calculation_type: 'percentage',
       service_charge_fixed_amount: 0,
+      group_bill_id: groupBillId || null,
       expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
       updated_at: new Date().toISOString()
     })

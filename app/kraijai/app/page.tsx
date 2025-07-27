@@ -15,6 +15,7 @@ import { useBillInitialization } from './hooks/useBillInitialization';
 // Import components
 import { PeopleTab } from './components/PeopleTab';
 import { OrdersTab } from './components/OrdersTab';
+import { GlobalMembersPanel } from './components/GlobalMembersPanel';
 
 // Import utilities
 import { isBillEmpty } from './utils/billUtils';
@@ -40,6 +41,7 @@ function AppContent() {
   const [showCopied, setShowCopied] = useState(false);
   const [showSaveConfirmModal, setShowSaveConfirmModal] = useState(false);
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
 
   const router = useRouter();
   const user = useUserStore((state) => state.user);
@@ -286,50 +288,62 @@ function AppContent() {
     setShowDeleteConfirmModal(false);
   }, [handleDeleteBill, resetForm]);
 
+  // Handle member selection from global panel
+  const handleMemberSelect = useCallback((member: any) => {
+    // Add the selected member to the current bill's people
+    const newPerson = {
+      name: member.name,
+      promptpay: member.promptpay
+    };
+    handleAddPerson();
+    // Note: The actual person addition will be handled by the PeopleTab component
+    // This is just a placeholder for now
+  }, [handleAddPerson]);
+
+  // Add timeout for loading state
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (!liffReady || !user) {
+        console.warn('Loading timeout, forcing ready state');
+        // Force the app to show content even if initialization is stuck
+        window.location.reload();
+      }
+    }, 15000); // 15 second timeout
+
+    return () => clearTimeout(timeoutId);
+  }, [liffReady, user]);
+
   if (!liffReady || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center text-xl bg-[#FBFFE9] dark:bg-gray-900 dark:text-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#829aff] mx-auto mb-4"></div>
           <p>{t('loading')}</p>
+          <p className="text-sm text-gray-500 mt-2">This may take a moment...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#FBFFE9] dark:bg-gray-900 text-gray-800 dark:text-gray">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="min-h-screen bg-[#FBFFE9] dark:bg-gray-900 text-gray-800 dark:text-gray relative">
+      {/* Global Members Panel */}
+      <GlobalMembersPanel
+        isPanelOpen={isPanelOpen}
+        setIsPanelOpen={setIsPanelOpen}
+        onMemberSelect={handleMemberSelect}
+      />
+      
+      <div className={`transition-all duration-300 ease-in-out ${isPanelOpen ? 'mr-[40%]' : 'mr-0'}`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center dark:text-[#FBFFE9]">{t('appTitle')}</h1>
 
         {/* Language Switcher */}
         <LanguageSwitcher />
 
-        {/* Sticky View My Bills Button */}
-        <Link
-          href="/kraijai/list"
-           className="fixed top-8 right-8 z-50 bg-white/80 dark:bg-[#FBFFE9] text-black p-3 rounded-full shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] transition-all duration-300 ease-in-out transform hover:scale-110 hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] focus:outline-none focus:ring-2 focus:ring-[#829aff] focus:ring-offset-2 border-2 border-black flex items-center justify-center"
-          title={t('viewMyBills')}
-        >
-          <svg
-            className="w-6 h-6 flex-shrink-0"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-            />
-          </svg>
-        </Link>
-
-        <div className="flex mb-6 gap-4 justify-center">
+        <div className="flex mb-4 sm:mb-6 gap-2 sm:gap-4 justify-center">
           <button
-            className={`py-2 px-6 font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
+            className={`py-1.5 sm:py-2 px-3 sm:px-6 font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm sm:text-base touch-target ${
               activeTab === 'users'
                 ? 'bg-[#829aff] text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
                 : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
@@ -339,7 +353,7 @@ function AppContent() {
             {t('peopleTab')}
           </button>
           <button
-            className={`py-2 px-6 font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
+            className={`py-1.5 sm:py-2 px-3 sm:px-6 font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm sm:text-base touch-target ${
               activeTab === 'orders'
                 ? 'bg-[#829aff] text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
                 : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
@@ -428,7 +442,7 @@ function AppContent() {
             setServiceChargeFixedAmount={setServiceChargeFixedAmount}
           />
         )}
-
+{/* 
         <div className="flex flex-col gap-4 mb-6">
           <div className="flex flex-col sm:flex-row sm:justify-end gap-2 items-stretch sm:items-center">
             <button
@@ -448,12 +462,13 @@ function AppContent() {
               )}
             </button>
           </div>
-        </div>
+        </div> */}
 
         <footer className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400 border-t-2 border-black dark:border-white pt-4">
           <p>© {new Date().getFullYear()} KraiJai. {t('allRightsReserved')}</p>
           <p className="mt-1">{t('madeWith')} <a href="/"  target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-700">Futureboard</a></p>
         </footer>
+      </div>
       </div>
 
       {/* Modals */}
