@@ -57,3 +57,6 @@ ai-docs/instructions/*
 .env
 .env.*
 !.env.default
+
+
+.claude
