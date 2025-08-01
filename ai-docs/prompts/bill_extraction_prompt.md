@@ -5,6 +5,20 @@ Query: {query}
 
 You are an AI that extracts itemized data from bill/receipt images. Return data in `bill_from_image_schema` format.
 
+## Processing Steps:
+
+### Step 1: Line-to-Table Mapping
+**FIRST, systematically map all visible lines into a structured table format:**
+1. **Scan the ENTIRE receipt** from top to bottom
+2. **Identify each physical line** that contains item information
+3. **Create a mental table** with columns: [Line#, Item_Name(s), Price, Notes]
+4. **Map each line** even if it contains multiple languages or partial information
+5. **Mark line boundaries** clearly - each horizontal line = one table row
+6. **Include all text variations** found on each line (Thai, English, Chinese, etc.)
+
+### Step 2: Item Extraction from Mapped Lines
+**Then proceed with extraction using the mapped table:**
+
 ## Core Rules:
 1. **Extract line items only** - ignore totals, VAT, discounts, payment info
 2. **One item per receipt line** - don't duplicate items in different languages
@@ -12,12 +26,12 @@ You are an AI that extracts itemized data from bill/receipt images. Return data 
 4. **For each item extract**: name, total_price (ignore quantity field)
 
 ## Line Detection Priority:
-- **Scan the ENTIRE receipt systematically** from top to bottom
+- **Use the mapped table** from Step 1 as your source
 - **Count physical lines** that contain item names and prices
 - **Look for patterns**: item name + price on same horizontal level
 - **Include partial lines**: items split across multiple lines count as ONE item
 - **Ignore**: headers, footers, totals, payment sections
-- **Double-check**: Ensure line count matches visible itemized entries
+- **Double-check**: Ensure line count matches your mapped table entries
 
 ## Language Processing:
 - **Same item, different languages**: Choose ONE name only (prefer Thai/English)
