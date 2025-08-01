@@ -150,6 +150,8 @@ export interface Translations {
   sharedBillExpired: string;
   failedToLoadSharedBill: string;
   billLoadedSuccessfully: string;
+  takePicture: string;
+  uploadPicture: string;
 }
 
 const translations: Record<Language, Translations> = {
@@ -303,6 +305,8 @@ const translations: Record<Language, Translations> = {
     sharedBillExpired: 'บิลที่แชร์หมดอายุแล้ว',
     failedToLoadSharedBill: 'ไม่สามารถโหลดบิลที่แชร์ได้',
     billLoadedSuccessfully: 'โหลดบิลที่แชร์เรียบร้อยแล้ว',
+    takePicture: 'ถ่ายภาพ',
+    uploadPicture: 'อัปโหลดภาพ',
   },
   en: {
     // Common
@@ -454,6 +458,8 @@ const translations: Record<Language, Translations> = {
     sharedBillExpired: 'Shared bill expired',
     failedToLoadSharedBill: 'Failed to load shared bill',
     billLoadedSuccessfully: 'Bill loaded successfully',
+    takePicture: 'Take Picture',
+    uploadPicture: 'Upload Picture',
   },
 };
 

@@ -58,6 +58,11 @@ interface OrdersTabProps {
   setServiceChargeCalculationType: (type: 'percentage' | 'fixed') => void;
   serviceChargeFixedAmount: number;
   setServiceChargeFixedAmount: (amount: number) => void;
+  handleTakePicture: () => void;
+  handleUploadPicture: () => void;
+  handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  cameraInputRef: React.RefObject<HTMLInputElement | null>;
 }
 
 export const OrdersTab: React.FC<OrdersTabProps> = ({
@@ -109,12 +114,58 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
   setServiceChargeCalculationType,
   serviceChargeFixedAmount,
   setServiceChargeFixedAmount,
+  handleTakePicture,
+  handleUploadPicture,
+  handleFileChange,
+  fileInputRef,
+  cameraInputRef,
 }) => {
   const { t } = useLanguage();
 
   return (
     <div className="mb-6 space-y-4" id="bill-order-form">
       <div className="space-y-4 bg-white/80 dark:bg-[#FBFFE9] p-4 sm:p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+        {/* Upload buttons - moved to separate row to avoid overlap */}
+        <div className="flex justify-end gap-2 mb-4">
+          <button
+            onClick={handleTakePicture}
+            className="bg-blue-500 text-white p-2 rounded-lg font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out"
+            title={t('takePicture')}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+            </svg>
+          </button>
+          <button
+            onClick={handleUploadPicture}
+            className="bg-green-500 text-white p-2 rounded-lg font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out"
+            title={t('uploadPicture')}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clipRule="evenodd" />
+            </svg>
+          </button>
+        </div>
+        
+        {/* Hidden file input for upload */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        
+        {/* Hidden camera input for taking picture */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          capture="environment"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4">
           <input
             type="text"
