@@ -2,8 +2,9 @@
 
 export const formatNumber = (num: number) => {
   return new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: 0
-  }).format(Math.round(num));
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(num);
 };
 
 export const isBillEmpty = (people: any[], orders: any[]) => {

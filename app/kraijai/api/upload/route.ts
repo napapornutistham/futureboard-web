@@ -80,6 +80,11 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// Helper function to handle JavaScript floating-point precision
+const roundToPrecision = (value: number, precision: number = 2): number => {
+  return Math.round(value * Math.pow(10, precision)) / Math.pow(10, precision);
+};
+
 function parseLLMResponseToBillFromImage(llmResponse: any): BillFromImage {
 
   if (!llmResponse.text) {
@@ -91,13 +96,13 @@ function parseLLMResponseToBillFromImage(llmResponse: any): BillFromImage {
   // Parse the LLM response and convert strings to numbers
   const orders: OrderFromImage[] = (llmResponseJson.orders || []).map((order: any) => ({
     name: String(order.name || ''),
-    value: parseFloat(String(order.value || '0')),
-    // quantity: parseInt(String(order.quantity || '1'), 10)
-    quantity: 1
+    value: roundToPrecision(parseFloat(String(order.value || '0'))),
+    quantity: parseInt(String(order.quantity || '1'))
+    // quantity: 1
   }));
 
-  const vat = parseFloat(String(llmResponseJson.vat || '0'));
-  const serviceCharge = parseFloat(String(llmResponseJson.serviceCharge || '0'));
+  const vat = roundToPrecision(parseFloat(String(llmResponseJson.vat || '0')));
+  const serviceCharge = roundToPrecision(parseFloat(String(llmResponseJson.serviceCharge || '0')));
 
   return {
     orders,
@@ -108,10 +113,6 @@ function parseLLMResponseToBillFromImage(llmResponse: any): BillFromImage {
 }
 
 function validateBillFromImage(bill: BillFromImage): BillFromImage {
-  // Helper function to handle JavaScript floating-point precision
-  const roundToPrecision = (value: number, precision: number = 2): number => {
-    return Math.round(value * Math.pow(10, precision)) / Math.pow(10, precision);
-  };
 
   // Calculate expected total with proper precision handling
   const subtotal = bill.orders.reduce((sum, order) => {
