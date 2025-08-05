@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { UploadService } from '../../../service/upload.service';
 import { BillFromImage, OrderFromImage } from '../../app/hooks/useBillManagement';
 
+// Memory and rate limiting
+const activeUploads = new Map<string, number>();
+const MAX_CONCURRENT_UPLOADS = 2; // Limit concurrent uploads per user
+
 export async function POST(request: NextRequest) {
+  const startMemory = process.memoryUsage();
+  let userKey = 'anonymous'; // Initialize for cleanup in finally block
+  
   try {
     const formData = await request.formData();
     const file = formData.get('image') as File;
@@ -15,12 +22,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No image file provided' }, { status: 400 });
     }
 
+    // 🔥 CRITICAL: Rate limiting to prevent memory overload
+    userKey = userId || 'anonymous';
+    const current = activeUploads.get(userKey) || 0;
+
+    if (current >= MAX_CONCURRENT_UPLOADS) {
+      return NextResponse.json({ error: 'Too many concurrent uploads. Please wait.' }, { status: 429 });
+    }
+
+    activeUploads.set(userKey, current + 1);
+
     // Process and compress the image
     const compressedImageData = await UploadService.processImageFromFile(file, greyscale);
 
-    // Create FormData for the chat-proxy API
+    // 🔥 CRITICAL: Create FormData for the chat-proxy API with immediate cleanup
     const proxyFormData = new FormData();
     const blob = new Blob([compressedImageData.buffer], { type: compressedImageData.mimeType });
+    
+    // Clear the buffer reference to help with garbage collection
+    (compressedImageData as any).buffer = null;
+    
     proxyFormData.append('user_source', 'kraijai');
     proxyFormData.append('query', 'extract bill data from image');
     proxyFormData.append('files', blob);
@@ -77,6 +98,20 @@ export async function POST(request: NextRequest) {
       error: 'Failed to process image upload',
       details: error instanceof Error ? error.message : 'Unknown error'
     }, { status: 500 });
+  } finally {
+    // 🔥 CRITICAL: Always cleanup - decrement active uploads counter
+    const current = activeUploads.get(userKey) || 1;
+    activeUploads.set(userKey, Math.max(0, current - 1));
+    
+    // Memory usage logging for monitoring
+    const endMemory = process.memoryUsage();
+    const memoryUsed = Math.round((endMemory.rss - startMemory.rss) / 1024 / 1024);
+    console.log(`Upload API Memory Usage: ${memoryUsed}MB | Active uploads: ${Array.from(activeUploads.values()).reduce((a, b) => a + b, 0)}`);
+    
+    // Force garbage collection hint (if available)
+    if (global.gc) {
+      global.gc();
+    }
   }
 }
 
