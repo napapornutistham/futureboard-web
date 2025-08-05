@@ -46,17 +46,65 @@ export class UploadService {
       const originalSize = buffer.length;
       let image = await Jimp.read(buffer);
 
+      // 🔥 CRITICAL FIX: Apply image resizing to reduce memory usage
+      const { width, height } = image.bitmap;
+      
+      // Calculate resize dimensions while maintaining aspect ratio
+      let newWidth = width;
+      let newHeight = height;
+      
+      if (width > this.MAX_WIDTH || height > this.MAX_HEIGHT) {
+        const aspectRatio = width / height;
+        
+        if (width > height) {
+          newWidth = this.MAX_WIDTH;
+          newHeight = Math.round(this.MAX_WIDTH / aspectRatio);
+          
+          if (newHeight > this.MAX_HEIGHT) {
+            newHeight = this.MAX_HEIGHT;
+            newWidth = Math.round(this.MAX_HEIGHT * aspectRatio);
+          }
+        } else {
+          newHeight = this.MAX_HEIGHT;
+          newWidth = Math.round(this.MAX_HEIGHT * aspectRatio);
+          
+          if (newWidth > this.MAX_WIDTH) {
+            newWidth = this.MAX_WIDTH;
+            newHeight = Math.round(this.MAX_WIDTH / aspectRatio);
+          }
+        }
+        
+        // 🔥 CRITICAL: Resize the image to reduce memory usage
+        image.resize({ w: newWidth, h: newHeight });
+      }
+
       // Apply greyscale if requested
       if (enableGreyscale) {
         image.greyscale();
       }
 
-      // Get compressed buffer
-      const compressedBuffer = await image.getBuffer(mimeType as any);
+      // 🔥 CRITICAL: Apply compression quality and convert PNG to JPEG for better compression
+      const outputMimeType = mimeType === 'image/png' ? 'image/jpeg' : mimeType;
+      
+      let compressedBuffer: Buffer;
+      if (outputMimeType === 'image/jpeg') {
+        // Apply quality setting for JPEG compression
+        compressedBuffer = await image.getBuffer('image/jpeg', { quality: this.COMPRESSION_QUALITY });
+      } else {
+        compressedBuffer = await image.getBuffer(mimeType as any);
+      }
+
+      // 🔥 CRITICAL: Explicit cleanup to help garbage collection
+      image = null as any;
+      
+      // Force garbage collection hint (if available)
+      if (global.gc) {
+        global.gc();
+      }
 
       return {
         buffer: compressedBuffer,
-        mimeType,
+        mimeType: outputMimeType,
         originalSize,
         compressedSize: compressedBuffer.length
       };
