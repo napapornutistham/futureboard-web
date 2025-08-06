@@ -128,17 +128,15 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
         {/* Upload buttons - moved to separate row to avoid overlap */}
         <div className="flex justify-end gap-2 mb-4">
           <button
-            onClick={(people.length === 0 || selectedPeople.length === 0 || !selectedPayer) ? () => {} : handleTakePicture}
-            disabled={people.length === 0 || selectedPeople.length === 0 || !selectedPayer}
+            onClick={(people.length === 0) ? () => {} : handleTakePicture}
+            disabled={people.length === 0}
             className={`p-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
-              (people.length === 0 || selectedPeople.length === 0 || !selectedPayer)
+              (people.length === 0)
                 ? 'bg-gray-400 text-gray-600 cursor-not-allowed shadow-none'
                 : 'bg-blue-500 text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
             }`}
             title={
               people.length === 0 ? t('addUserFirst') : 
-              selectedPeople.length === 0 ? t('selectPeopleToSplit') :
-              !selectedPayer ? t('whoPaysForThisMenu') :
               t('takePicture')
             }
           >
@@ -147,17 +145,15 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
             </svg>
           </button>
           <button
-            onClick={(people.length === 0 || selectedPeople.length === 0 || !selectedPayer) ? () => {} : handleUploadPicture}
-            disabled={people.length === 0 || selectedPeople.length === 0 || !selectedPayer}
+            onClick={(people.length === 0) ? () => {} : handleUploadPicture}
+            disabled={people.length === 0}
             className={`p-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
-              (people.length === 0 || selectedPeople.length === 0 || !selectedPayer)
+              (people.length === 0)
                 ? 'bg-gray-400 text-gray-600 cursor-not-allowed shadow-none'
                 : 'bg-green-500 text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
             }`}
             title={
               people.length === 0 ? t('addUserFirst') : 
-              selectedPeople.length === 0 ? t('selectPeopleToSplit') :
-              !selectedPayer ? t('whoPaysForThisMenu') :
               t('uploadPicture')
             }
           >
