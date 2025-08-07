@@ -1,6 +1,7 @@
 import { Jimp } from 'jimp';
 import * as fs from 'fs';
 import { BillFromImage } from '../kraijai/app/hooks/useBillManagement';
+import '@/app/interceptors';
 
 export interface CompressedImageData {
   buffer: Buffer;
