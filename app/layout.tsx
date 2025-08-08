@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from 'react-hot-toast';
 import { LanguageProvider } from '@/lib/LanguageContext';
 import Script from 'next/script';
+import '@/app/interceptors';
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
