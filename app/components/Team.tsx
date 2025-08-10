@@ -11,7 +11,7 @@ const Team = () => {
     {
       name: "Champ",
       role: "Chief commercial officer (CCO)",
-      image: "/images/c.jpg"
+      image: "/images/champ.jpg"
     },
     {
       name: "Pui",

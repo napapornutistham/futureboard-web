@@ -58,6 +58,11 @@ interface OrdersTabProps {
   setServiceChargeCalculationType: (type: 'percentage' | 'fixed') => void;
   serviceChargeFixedAmount: number;
   setServiceChargeFixedAmount: (amount: number) => void;
+  handleTakePicture: () => void;
+  handleUploadPicture: () => void;
+  handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  cameraInputRef: React.RefObject<HTMLInputElement | null>;
 }
 
 export const OrdersTab: React.FC<OrdersTabProps> = ({
@@ -109,12 +114,74 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
   setServiceChargeCalculationType,
   serviceChargeFixedAmount,
   setServiceChargeFixedAmount,
+  handleTakePicture,
+  handleUploadPicture,
+  handleFileChange,
+  fileInputRef,
+  cameraInputRef,
 }) => {
   const { t } = useLanguage();
 
   return (
     <div className="mb-6 space-y-4" id="bill-order-form">
       <div className="space-y-4 bg-white/80 dark:bg-[#FBFFE9] p-4 sm:p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+        {/* Upload buttons - moved to separate row to avoid overlap */}
+        <div className="flex justify-end gap-2 mb-4">
+          <button
+            onClick={(people.length === 0) ? () => {} : handleTakePicture}
+            disabled={people.length === 0}
+            className={`p-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
+              (people.length === 0)
+                ? 'bg-gray-400 text-gray-600 cursor-not-allowed shadow-none'
+                : 'bg-blue-500 text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
+            }`}
+            title={
+              people.length === 0 ? t('addUserFirst') : 
+              t('takePicture')
+            }
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+            </svg>
+          </button>
+          <button
+            onClick={(people.length === 0) ? () => {} : handleUploadPicture}
+            disabled={people.length === 0}
+            className={`p-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out ${
+              (people.length === 0)
+                ? 'bg-gray-400 text-gray-600 cursor-not-allowed shadow-none'
+                : 'bg-green-500 text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
+            }`}
+            title={
+              people.length === 0 ? t('addUserFirst') : 
+              t('uploadPicture')
+            }
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clipRule="evenodd" />
+            </svg>
+          </button>
+        </div>
+        
+        {/* Hidden file input for upload */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        
+        {/* Hidden camera input for taking picture */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          capture="environment"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4">
           <input
             type="text"
@@ -201,8 +268,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-3">
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold text-lg sm:text-xl break-words">{order.name}</h3>
-                <p className="text-sm">{t('priceLabel')} {formatNumber(order.value)} {t('thb')}</p>
-                <p className="text-sm">{t('splitPerPerson')} {formatNumber(order.value / order.selectedPeople.length)} {t('thb')}</p>
+                <p className="text-sm">{t('priceLabel')} <span className="font-bold">{formatNumber(order.value)}</span> {t('thb')}</p>
+                <p className="text-sm">{t('splitPerPerson')} <span className="font-bold">{formatNumber(order.value / order.selectedPeople.length)}</span> {t('thb')}</p>
                 <p className="text-sm">{t('paidBy')} {order.payer}</p>
                 <p className="text-sm break-words">{t('splitWith')} {order.selectedPeople.join(', ')}</p>
               </div>

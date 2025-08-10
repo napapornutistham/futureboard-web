@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import '@/app/interceptors';
 
 export const metadata: Metadata = {
   title: "KraiJai - Smart Bill Splitting",

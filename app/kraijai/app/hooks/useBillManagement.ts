@@ -18,6 +18,19 @@ export interface Order {
   payer: string;
 }
 
+export interface OrderFromImage {
+  name: string;
+  value: number;
+  quantity: number;
+}
+
+export interface BillFromImage {
+  orders: OrderFromImage[];
+  vat: number;
+  serviceCharge: number;
+  isBillValid: boolean;
+}
+
 export interface PaymentInfo {
   accountName: string;
   promptpay: string;
@@ -362,6 +375,44 @@ export const useBillManagement = () => {
     setServiceChargeFixedAmount(0);
   }, []);
 
+  const populateFromBillImage = useCallback((billFromImage: BillFromImage, appendToExisting: boolean = true) => {
+    // Convert OrderFromImage to Order format
+    const convertedOrders: Order[] = billFromImage.orders.map((orderFromImage) => ({
+      name: orderFromImage.name,
+      value: orderFromImage.value * orderFromImage.quantity, // Total value for this item
+      selectedPeople: people.map(person => person.name), // Initially assign to all people
+      payer: people.length > 0 ? people[0].name : '', // Default to first person as payer
+    }));
+
+    if (appendToExisting) {
+      // Filter out duplicate order names to avoid confusion
+      const existingOrderNames = orders.map(order => order.name.toLowerCase());
+      const newOrders = convertedOrders.filter(order => 
+        !existingOrderNames.includes(order.name.toLowerCase())
+      );
+      
+      // Append new orders to existing ones
+      setOrders(prev => [...prev, ...newOrders]);
+    } else {
+      // Replace all orders (first image or reset)
+      setOrders(convertedOrders);
+    }
+
+    // Update VAT settings if bill has VAT (only if not already set or if higher)
+    if (billFromImage.vat > 0) {
+      setVatEnabled(true);
+      setVatCalculationType('fixed');
+      setVatFixedAmount(prev => appendToExisting ? prev + billFromImage.vat : billFromImage.vat);
+    }
+
+    // Update service charge settings if bill has service charge (only if not already set or if higher)
+    if (billFromImage.serviceCharge > 0) {
+      setServiceChargeEnabled(true);
+      setServiceChargeCalculationType('fixed');
+      setServiceChargeFixedAmount(prev => appendToExisting ? prev + billFromImage.serviceCharge : billFromImage.serviceCharge);
+    }
+  }, [people, orders]);
+
   return {
     // State
     people,
@@ -439,5 +490,6 @@ export const useBillManagement = () => {
     handleSubmitBill,
     handleSave,
     resetForm,
+    populateFromBillImage,
   };
 }; 

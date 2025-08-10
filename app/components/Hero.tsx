@@ -24,11 +24,9 @@ const Hero = () => {
             <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
           </a>
         </button>
-        <button className="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 bg-[#111827] text-[#E6FF74] rounded-lg hover:bg-[#1F2937] transition-colors text-xs sm:text-sm md:text-base touch-target">
-          <a href="https://jobseekr.futureboard.xyz/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 sm:gap-2">
-            <span>Job Seeker</span>
-            <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
-          </a>
+        <button className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#111827] text-[#E6FF74] rounded-lg hover:bg-[#1F2937] transition-colors text-sm sm:text-base">
+          <a href="https://gensume.com" target="_blank" rel="noopener noreferrer"><span>Gensume</span></a>
+          <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
         </button>
       </div>
       <div className="w-full h-full relative">

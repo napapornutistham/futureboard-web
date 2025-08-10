@@ -203,6 +203,8 @@ export interface Translations {
   addBill: string;
   billAddedWithMembers: string;
   billAddedWithoutMembers: string;
+  takePicture: string;
+  uploadPicture: string;
 }
 
 const translations: Record<Language, Translations> = {
@@ -409,6 +411,8 @@ const translations: Record<Language, Translations> = {
     addBill: 'เพิ่มบิล',
     billAddedWithMembers: 'เพิ่มบิลในกลุ่มพร้อมสมาชิกที่เลือกแล้ว!',
     billAddedWithoutMembers: 'เพิ่มบิลในกลุ่มโดยไม่มีสมาชิก!',
+    takePicture: 'ถ่ายภาพ',
+    uploadPicture: 'อัปโหลดภาพ',
   },
   en: {
     // Common
@@ -613,6 +617,8 @@ const translations: Record<Language, Translations> = {
     addBill: 'Add Bill',
     billAddedWithMembers: 'Bill added to group with selected members!',
     billAddedWithoutMembers: 'Bill added to group without members!',
+    takePicture: 'Take Picture',
+    uploadPicture: 'Upload Picture',
   },
 };
 

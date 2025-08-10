@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, Suspense } from 'react';
+import { useState, useCallback, useEffect, Suspense, useRef } from 'react';
 import { toast } from 'react-hot-toast';
 import { useUserStore } from '../../store/user.store';
 import { useRouter } from 'next/navigation';
@@ -19,6 +19,7 @@ import { GlobalMembersPanel } from './components/GlobalMembersPanel';
 
 // Import utilities
 import { isBillEmpty } from './utils/billUtils';
+import { UploadService } from '../../service/upload.service';
 
 // Loading component for Suspense fallback
 function AppLoading() {
@@ -46,6 +47,10 @@ function AppContent() {
   const router = useRouter();
   const user = useUserStore((state) => state.user);
   const { clearBillId } = useBillStore();
+
+  // Upload functionality refs
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   // Use bill management hook first to get the setter functions
   const {
@@ -107,6 +112,7 @@ function AppContent() {
     handleSubmitBill,
     handleSave,
     resetForm,
+    populateFromBillImage,
     vatEnabled,
     setVatEnabled,
     vatPercent,
@@ -312,6 +318,60 @@ function AppContent() {
 
     return () => clearTimeout(timeoutId);
   }, [liffReady, user]);
+  // Upload functionality handlers
+  const handleTakePicture = useCallback(() => {
+    if (cameraInputRef.current) {
+      cameraInputRef.current.click();
+    }
+  }, []);
+
+  const handleUploadPicture = useCallback(() => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  }, []);
+
+  const handleFileChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Check if user exists before proceeding
+    if (!user?.userId) {
+      toast.error('User not authenticated. Please refresh the page.');
+      return;
+    }
+
+    // Show loading toast
+    const loadingToast = toast.loading('Processing image...');
+
+    try {
+      
+      // Upload the bill image
+      const result = await UploadService.uploadBill(file, true, true, user.userId);
+      
+      // Close loading toast
+      toast.dismiss(loadingToast);
+
+      if (result.success) {
+        // Populate orders from the uploaded bill image
+        populateFromBillImage(result.bill, result.appendToExisting);
+        toast.dismiss(loadingToast);
+        toast.success('Bill uploaded successfully!');
+      } else {
+        toast.dismiss(loadingToast);
+        toast.error('Failed to process bill image');
+      }
+    } catch (error) {
+      console.error('Error uploading bill:', error);
+      toast.dismiss(loadingToast);
+      toast.error(error instanceof Error ? error.message : 'Failed to upload bill');
+    } finally {
+      // Clear the input
+      if (event.target) {
+        event.target.value = '';
+      }
+    }
+  }, [populateFromBillImage, user?.userId]);
 
   if (!liffReady || !user) {
     return (
@@ -440,6 +500,11 @@ function AppContent() {
             setServiceChargeCalculationType={setServiceChargeCalculationType}
             serviceChargeFixedAmount={serviceChargeFixedAmount}
             setServiceChargeFixedAmount={setServiceChargeFixedAmount}
+            handleTakePicture={handleTakePicture}
+            handleUploadPicture={handleUploadPicture}
+            handleFileChange={handleFileChange}
+            fileInputRef={fileInputRef}
+            cameraInputRef={cameraInputRef}
           />
         )}
 {/* 
