@@ -226,13 +226,14 @@ export function GlobalMembersPanel({
 
       {/* Slide Panel */}
       <div className={`fixed top-0 right-0 h-full w-2/5 bg-white/95 dark:bg-gray-800/95 border-l-2 border-black dark:border-white shadow-[-4px_0px_0px_0px_black] dark:shadow-[-4px_0px_0px_0px_white] z-30 transition-transform duration-300 ease-in-out transform ${isPanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-        <div className="p-4 h-full overflow-y-auto">
-          <h3 className="text-lg font-bold font-mono mb-4 border-b-2 border-black dark:border-white pb-2">
-            Global Members
-          </h3>
-          
-          <div className="space-y-4">
-            {/* Global Members Section */}
+        <div className="h-full flex flex-col">
+          {/* Header - Fixed */}
+          <div className="p-4 border-b-2 border-black dark:border-white bg-white/95 dark:bg-gray-800/95">
+            <h3 className="text-lg font-bold font-mono mb-4">
+              Global Members
+            </h3>
+            
+            {/* Global Members Section Header */}
             <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg border border-gray-300 dark:border-gray-600">
               <div className="flex items-center justify-between mb-3">
                 <h4 className="font-bold text-sm">Members</h4>
@@ -248,7 +249,7 @@ export function GlobalMembersPanel({
                 )}
               </div>
               
-              {/* Search Members */}
+              {/* Search Members - Sticky */}
               <div className="relative mb-3">
                 <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400" />
                 <input
@@ -259,61 +260,61 @@ export function GlobalMembersPanel({
                   className="w-full pl-8 pr-2 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-600"
                 />
               </div>
-              
-              {/* Members List */}
-              <div className="space-y-2">
-                {loading ? (
-                  <div className="text-xs text-gray-500 italic text-center py-2">
-                    Loading...
-                  </div>
-                ) : filteredMembers.length === 0 ? (
-                  <div className="text-xs text-gray-500 italic text-center py-2">
-                    {memberSearchTerm ? 'No members found' : 'No members yet'}
-                  </div>
-                ) : (
-                  filteredMembers.map((member) => (
-                    <div 
-                      key={member.id} 
-                      className={`bg-white dark:bg-gray-600 p-2 rounded border border-gray-200 dark:border-gray-500 ${onMemberSelect ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-500' : ''}`}
-                      onClick={() => handleMemberClick(member)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-xs truncate">{member.name}</div>
-                          <div className="text-xs text-gray-500 truncate">{member.promptpay || 'No PromptPay'}</div>
-                        </div>
-                        <div className="flex gap-1 ml-2">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openMemberModal(member);
-                            }}
-                            disabled={loading}
-                            className="p-1 text-gray-600 hover:text-[#829aff] transition-colors min-w-[24px] min-h-[24px] flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-                            title="Edit Member"
-                          >
-                            <Edit className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteMember(member.id);
-                            }}
-                            disabled={loading}
-                            className="p-1 text-gray-600 hover:text-red-500 transition-colors min-w-[24px] min-h-[24px] flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-                            title="Delete Member"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
+            </div>
+          </div>
+          
+          {/* Scrollable Members List */}
+          <div className="flex-1 overflow-y-auto p-4">
+            <div className="space-y-2">
+              {loading ? (
+                <div className="text-xs text-gray-500 italic text-center py-2">
+                  Loading...
+                </div>
+              ) : filteredMembers.length === 0 ? (
+                <div className="text-xs text-gray-500 italic text-center py-2">
+                  {memberSearchTerm ? 'No members found' : 'No members yet'}
+                </div>
+              ) : (
+                filteredMembers.map((member) => (
+                  <div 
+                    key={member.id} 
+                    className={`bg-white dark:bg-gray-600 p-2 rounded border border-gray-200 dark:border-gray-500 ${onMemberSelect ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-500' : ''}`}
+                    onClick={() => handleMemberClick(member)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1 min-w-0">
+                        <div className="font-bold text-xs truncate">{member.name}</div>
+                        <div className="text-xs text-gray-500 truncate">{member.promptpay || 'No PromptPay'}</div>
+                      </div>
+                      <div className="flex gap-1 ml-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openMemberModal(member);
+                          }}
+                          disabled={loading}
+                          className="p-1 text-gray-600 hover:text-[#829aff] transition-colors min-w-[24px] min-h-[24px] flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Edit Member"
+                        >
+                          <Edit className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteMember(member.id);
+                          }}
+                          disabled={loading}
+                          className="p-1 text-gray-600 hover:text-red-500 transition-colors min-w-[24px] min-h-[24px] flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Delete Member"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
                       </div>
                     </div>
-                  ))
-                )}
-              </div>
+                  </div>
+                ))
+              )}
             </div>
-
-
           </div>
         </div>
       </div>

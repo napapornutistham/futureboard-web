@@ -100,6 +100,7 @@ function AppContent() {
 
     // Handlers
     handleAddPerson,
+    handleAddPersonFromGlobal,
     handleRemovePerson,
     handleAddOrder,
     handleRemoveOrder,
@@ -297,14 +298,8 @@ function AppContent() {
   // Handle member selection from global panel
   const handleMemberSelect = useCallback((member: any) => {
     // Add the selected member to the current bill's people
-    const newPerson = {
-      name: member.name,
-      promptpay: member.promptpay
-    };
-    handleAddPerson();
-    // Note: The actual person addition will be handled by the PeopleTab component
-    // This is just a placeholder for now
-  }, [handleAddPerson]);
+    handleAddPersonFromGlobal(member.name, member.promptpay);
+  }, [handleAddPersonFromGlobal]);
 
   // Add timeout for loading state
   useEffect(() => {
@@ -435,6 +430,7 @@ function AppContent() {
             nameError={nameError}
             setNameError={setNameError}
             handleAddPerson={handleAddPerson}
+            handleAddPersonFromGlobal={handleAddPersonFromGlobal}
             handleRemovePerson={handleRemovePerson}
             handleEditPerson={handleEditPerson}
             editingPerson={editingPerson}

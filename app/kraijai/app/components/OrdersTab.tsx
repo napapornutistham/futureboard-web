@@ -124,7 +124,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
 
   return (
     <div className="mb-6 space-y-4" id="bill-order-form">
-      <div className="space-y-4 bg-white/80 dark:bg-[#FBFFE9] p-4 sm:p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+      <div className="space-y-4 bg-white/80 dark:bg-gray-800/90 p-4 sm:p-6 rounded-lg border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
         {/* Upload buttons - moved to separate row to avoid overlap */}
         <div className="flex justify-end gap-2 mb-4">
           <button
@@ -188,23 +188,23 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
             value={newOrder}
             onChange={(e) => setNewOrder(e.target.value)}
             placeholder={t('menuName')}
-            className="w-full border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
+            className="w-full border-2 border-black dark:border-gray-300 p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 placeholder-gray-600 dark:placeholder-gray-400"
           />
           <input
             type="number"
             value={newOrderValue}
             onChange={(e) => setNewOrderValue(e.target.value)}
             placeholder={t('price')}
-            className="w-full sm:w-32 border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
+            className="w-full sm:w-32 border-2 border-black dark:border-gray-300 p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 placeholder-gray-600 dark:placeholder-gray-400"
           />
         </div>
 
-        <div className="border-2 border-black dark:border-white p-3 sm:p-4 rounded-lg bg-white/50 dark:bg-gray-700">
+        <div className="border-2 border-black dark:border-gray-300 p-3 sm:p-4 rounded-lg bg-white/50 dark:bg-gray-700">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-3">
-            <p className="font-bold dark:text-white text-sm sm:text-base">{t('selectPeopleToSplit')}</p>
+            <p className="font-bold text-black dark:text-white text-sm sm:text-base">{t('selectPeopleToSplit')}</p>
             <button
               onClick={handleToggleAllPeople}
-              className="flex items-center justify-center gap-2 px-3 py-2 text-sm rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out bg-white/80 dark:bg-[#FBFFE9] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] w-fit"
+              className="flex items-center justify-center gap-2 px-3 py-2 text-sm rounded-lg font-mono border-2 border-black dark:border-gray-300 transition-all duration-150 ease-in-out bg-white/80 dark:bg-gray-600 text-black dark:text-white hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] w-fit"
               title={selectedPeople.length === people.length ? t('deselectAll') : t('selectAll')}
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -222,10 +222,10 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <button
                 key={index}
                 onClick={() => togglePersonSelection(person.name)}
-                className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm ${
+                className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-gray-300 transition-all duration-150 ease-in-out text-sm ${
                   selectedPeople.includes(person.name)
                     ? 'bg-[#829aff] text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
-                    : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
+                    : 'bg-white/80 dark:bg-gray-600 text-black dark:text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
                 }`}
               >
                 {person.name}
@@ -234,17 +234,17 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
           </div>
         </div>
 
-        <div className="border-2 border-black dark:border-white p-3 sm:p-4 rounded-lg bg-white/50 dark:bg-gray-700">
-          <p className="font-bold mb-3 dark:text-white text-sm sm:text-base">{t('whoPaysForThisMenu')}</p>
+        <div className="border-2 border-black dark:border-gray-300 p-3 sm:p-4 rounded-lg bg-white/50 dark:bg-gray-700">
+          <p className="font-bold mb-3 text-black dark:text-white text-sm sm:text-base">{t('whoPaysForThisMenu')}</p>
           <div className="flex flex-wrap gap-2">
             {people.map((person, index) => (
               <button
                 key={index}
                 onClick={() => setSelectedPayer(person.name)}
-                className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm ${
+                className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-gray-300 transition-all duration-150 ease-in-out text-sm ${
                   selectedPayer === person.name
                     ? 'bg-green-500 text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
-                    : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
+                    : 'bg-white/80 dark:bg-gray-600 text-black dark:text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
                 }`}
               >
                 {person.name}
@@ -256,7 +256,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
         <button
           onClick={handleAddOrder}
           disabled={!newOrder || !newOrderValue || selectedPeople.length === 0 || !selectedPayer}
-          className="w-full bg-[#829aff] text-white px-4 sm:px-6 py-2 sm:py-3 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none text-sm sm:text-base touch-target"
+          className="w-full bg-[#829aff] text-white px-4 sm:px-6 py-2 sm:py-3 font-mono border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none text-sm sm:text-base touch-target"
         >
           { people.length === 0 ? t('addUserFirst') : t('addMenu') }
         </button>
@@ -264,25 +264,25 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
 
       <div className="space-y-4 mt-6">
         {orders.map((order, index) => (
-          <div key={index} className="bg-white/80 dark:bg-[#FBFFE9] p-4 sm:p-6 rounded-lg border-2 border-black dark:border-black shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+          <div key={index} className="bg-white/80 dark:bg-gray-800/90 p-4 sm:p-6 rounded-lg border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-3">
               <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-lg sm:text-xl break-words">{order.name}</h3>
-                <p className="text-sm">{t('priceLabel')} <span className="font-bold">{formatNumber(order.value)}</span> {t('thb')}</p>
-                <p className="text-sm">{t('splitPerPerson')} <span className="font-bold">{formatNumber(order.value / order.selectedPeople.length)}</span> {t('thb')}</p>
-                <p className="text-sm">{t('paidBy')} {order.payer}</p>
-                <p className="text-sm break-words">{t('splitWith')} {order.selectedPeople.join(', ')}</p>
+                <h3 className="font-bold text-lg sm:text-xl break-words text-black dark:text-white">{order.name}</h3>
+                <p className="text-sm text-black dark:text-white">{t('priceLabel')} <span className="font-bold">{formatNumber(order.value)}</span> {t('thb')}</p>
+                <p className="text-sm text-black dark:text-white">{t('splitPerPerson')} <span className="font-bold">{formatNumber(order.value / order.selectedPeople.length)}</span> {t('thb')}</p>
+                <p className="text-sm text-black dark:text-white">{t('paidBy')} {order.payer}</p>
+                <p className="text-sm break-words text-black dark:text-white">{t('splitWith')} {order.selectedPeople.join(', ')}</p>
               </div>
               <div className="flex gap-2 flex-shrink-0">
                 <button
                   onClick={() => handleEditOrder(index)}
-                  className="bg-[#829aff] text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
+                  className="bg-[#829aff] text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-gray-300 shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
                 >
                   {t('edit')}
                 </button>
                 <button
                   onClick={() => handleRemoveOrder(index)}
-                  className="bg-red-500 text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
+                  className="bg-red-500 text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-gray-300 shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
                 >
                   {t('delete')}
                 </button>
@@ -293,13 +293,13 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
       </div>
 
       {orders.length > 0 && (
-        <div className="mt-6 p-4 sm:p-6 bg-white/80 dark:bg-[#FBFFE9] border-2 border-black dark:border-black rounded-lg shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
+        <div className="mt-6 p-4 sm:p-6 bg-white/80 dark:bg-gray-800/90 border-2 border-black dark:border-gray-300 rounded-lg shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
-            <h2 className="font-bold text-xl sm:text-2xl">{t('totalAmount')}</h2>
+            <h2 className="font-bold text-xl sm:text-2xl text-black dark:text-white">{t('totalAmount')}</h2>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleCopyLink}
-                className="bg-[#829aff] text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out relative text-sm"
+                className="bg-[#829aff] text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out relative text-sm"
                 title={t('copyLink')}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -314,13 +314,13 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               </button>
               <button
                 onClick={handleShare}
-                className="bg-green-500 text-white px-3 sm:px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
+                className="bg-green-500 text-white px-3 sm:px-6 py-2 font-mono border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
               >
                 {t('share')}
               </button>
               <button
                 onClick={handleSubmitBill}
-                className="bg-orange-500 text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
+                className="bg-orange-500 text-white px-3 sm:px-4 py-2 font-mono border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out text-sm"
                 title={t('submitBill')}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -329,15 +329,15 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               </button>
             </div>
           </div>
-          <p className="font-bold text-base sm:text-lg border-b-2 border-black pb-3 flex flex-col sm:flex-row sm:justify-between gap-2">
+          <p className="font-bold text-base sm:text-lg border-b-2 border-black dark:border-gray-300 pb-3 flex flex-col sm:flex-row sm:justify-between gap-2 text-black dark:text-white">
             <span>{t('totalAmount')}</span>
             <span>{formatNumber(orders.reduce((sum, order) => sum + order.value, 0))} {t('thb')}</span>
           </p>
 
           {/* VAT and Service Charge Section */}
-          <div className="mt-4 space-y-4 border-b-2 border-black pb-4">
+          <div className="mt-4 space-y-4 border-b-2 border-black dark:border-gray-300 pb-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base sm:text-lg">{t('serviceCharge')} & {t('vat')}</h3>
+              <h3 className="font-bold text-base sm:text-lg text-black dark:text-white">{t('serviceCharge')} & {t('vat')}</h3>
               {/* Status Indicator */}
               <div className="flex items-center gap-2 text-xs">
                 <div className={`w-2 h-2 rounded-full ${
@@ -378,7 +378,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                     onChange={(e) => setServiceChargeEnabled(e.target.checked)}
                     className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
                   />
-                  <label className="font-bold text-sm sm:text-base">{t('serviceCharge')}</label>
+                  <label className="font-bold text-sm sm:text-base text-black dark:text-white">{t('serviceCharge')}</label>
                 </div>
                 {serviceChargeEnabled && (
                   <div className="text-xs text-gray-600 dark:text-gray-400">
@@ -519,7 +519,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                     onChange={(e) => setVatEnabled(e.target.checked)}
                     className="w-4 h-4 text-[#829aff] bg-white border-2 border-black dark:border-white rounded focus:ring-[#829aff] focus:ring-2"
                   />
-                  <label className="font-bold text-sm sm:text-base">{t('vat')} (อาหาร + {t('serviceCharge')})</label>
+                  <label className="font-bold text-sm sm:text-base text-black dark:text-white">{t('vat')} (อาหาร + {t('serviceCharge')})</label>
                 </div>
                 {vatEnabled && (
                   <div className="text-xs text-gray-600 dark:text-gray-400">
@@ -759,9 +759,9 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
           </div>
 
           <div className="mt-4">
-            <h3 className="font-bold text-base sm:text-lg mb-3">{t('people')}</h3>
+            <h3 className="font-bold text-base sm:text-lg mb-3 text-black dark:text-white">{t('people')}</h3>
             <div className="overflow-x-auto">
-              <div className="bg-white/80 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-white"
+              <div className="bg-white/80 dark:bg-gray-700 rounded-lg border-2 border-black dark:border-gray-300"
                    style={{
                      minWidth: serviceChargeEnabled && vatEnabled 
                        ? '700px'
@@ -770,7 +770,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                        : '500px'
                    }}>
                 {/* Header */}
-                <div className="grid gap-1 sm:gap-2 p-2 sm:p-3 font-bold text-xs sm:text-sm border-b-2 border-black dark:border-white bg-gray-100 dark:bg-gray-600"
+                <div className="grid gap-1 sm:gap-2 p-2 sm:p-3 font-bold text-xs sm:text-sm border-b-2 border-black dark:border-gray-300 bg-gray-100 dark:bg-gray-600 text-black dark:text-white"
                      style={{
                        gridTemplateColumns: serviceChargeEnabled && vatEnabled 
                          ? 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
@@ -824,7 +824,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                   const totalOwes = personShare + personServiceCharge + personVat;
                   const balance = personPaid - totalOwes;
                   return (
-                    <div key={person.name} className="grid gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm border-b border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600/50"
+                    <div key={person.name} className="grid gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm border-b border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600/50 text-black dark:text-white"
                          style={{
                            gridTemplateColumns: serviceChargeEnabled && vatEnabled 
                              ? 'minmax(80px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr) minmax(60px, 1fr)'
@@ -866,7 +866,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
 
           {/* Add Payment Instructions section */}
           <div className="mt-6">
-            <h3 className="font-bold text-base sm:text-lg mb-3">วิธีชำระเงิน</h3>
+            <h3 className="font-bold text-base sm:text-lg mb-3 text-black dark:text-white">วิธีชำระเงิน</h3>
             {(() => {
               // Create a custom payment details calculation that handles both percentage and fixed amounts
               const balances = people.map(person => {
@@ -948,8 +948,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               return (
                 <div className="space-y-2">
                   {paymentDetails.map((payment, index) => (
-                    <div key={index} className="p-3 bg-yellow-100/80 dark:bg-yellow-900/80 rounded-lg border-2 border-black dark:border-white">
-                      <p className="font-bold text-sm sm:text-base">
+                    <div key={index} className="p-3 bg-yellow-100/80 dark:bg-yellow-900/80 rounded-lg border-2 border-black dark:border-gray-300">
+                      <p className="font-bold text-sm sm:text-base text-black dark:text-white">
                         {payment.from} → {payment.to}: {formatNumber(payment.amount)} {t('thb')}
                       </p>
                     </div>
@@ -964,8 +964,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
       {/* Edit Order Modal */}
       {editingOrder && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white/80 dark:bg-[#FBFFE9] p-6 rounded-lg border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
-            <h2 className="text-2xl font-bold mb-4">{t('edit')}</h2>
+          <div className="bg-white/80 dark:bg-gray-800/90 p-6 rounded-lg border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] max-w-lg w-full">
+            <h2 className="text-2xl font-bold mb-4 text-black dark:text-white">{t('edit')}</h2>
             
             <div className="space-y-4">
               <div>
@@ -977,7 +977,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                     setEditNameError('');
                   }}
                   placeholder={t('menuName')}
-                  className={`w-full border-2 ${editNameError ? 'border-red-500' : 'border-black dark:border-white'} p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20`}
+                  className={`w-full border-2 ${editNameError ? 'border-red-500' : 'border-black dark:border-gray-300'} p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 placeholder-gray-600 dark:placeholder-gray-400`}
                 />
                 {editNameError && (
                   <div className="bg-[#BE5103] text-sm mt-1">{editNameError}</div>
@@ -990,12 +990,12 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                   value={editOrderValue}
                   onChange={(e) => setEditOrderValue(e.target.value)}
                   placeholder={t('price')}
-                  className="w-full border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20"
+                  className="w-full border-2 border-black dark:border-gray-300 p-3 rounded-lg bg-white/50 dark:bg-gray-700 font-mono text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-400/20 placeholder-gray-600 dark:placeholder-gray-400"
                 />
               </div>
 
-              <div className="border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700">
-                <p className="font-bold mb-3 dark:text-white text-sm">{t('selectPeopleToSplit')}</p>
+              <div className="border-2 border-black dark:border-gray-300 p-3 rounded-lg bg-white/50 dark:bg-gray-700">
+                <p className="font-bold mb-3 text-black dark:text-white text-sm">{t('selectPeopleToSplit')}</p>
                 <div className="flex flex-wrap gap-2">
                   {people.map((person, index) => (
                     <button
@@ -1007,10 +1007,10 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                           setEditSelectedPeople([...editSelectedPeople, person.name]);
                         }
                       }}
-                      className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm ${
+                      className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-gray-300 transition-all duration-150 ease-in-out text-sm ${
                         editSelectedPeople.includes(person.name)
                           ? 'bg-[#829aff] text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
-                          : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
+                          : 'bg-white/80 dark:bg-gray-600 text-black dark:text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
                       }`}
                     >
                       {person.name}
@@ -1019,17 +1019,17 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 </div>
               </div>
 
-              <div className="border-2 border-black dark:border-white p-3 rounded-lg bg-white/50 dark:bg-gray-700">
-                <p className="font-bold mb-3 dark:text-white text-sm">{t('whoPaysForThisMenu')}</p>
+              <div className="border-2 border-black dark:border-gray-300 p-3 rounded-lg bg-white/50 dark:bg-gray-700">
+                <p className="font-bold mb-3 text-black dark:text-white text-sm">{t('whoPaysForThisMenu')}</p>
                 <div className="flex flex-wrap gap-2">
                   {people.map((person, index) => (
                     <button
                       key={index}
                       onClick={() => setEditSelectedPayer(person.name)}
-                      className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-white transition-all duration-150 ease-in-out text-sm ${
+                      className={`px-3 py-2 rounded-lg font-mono border-2 border-black dark:border-gray-300 transition-all duration-150 ease-in-out text-sm ${
                         editSelectedPayer === person.name
                           ? 'bg-green-500 text-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white]'
-                          : 'bg-white/80 dark:bg-[#FBFFE9] shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
+                          : 'bg-white/80 dark:bg-gray-600 text-black dark:text-white shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white] hover:shadow-[4px_4px_0px_0px_black] dark:hover:shadow-[4px_4px_0px_0px_white]'
                       }`}
                     >
                       {person.name}
@@ -1048,14 +1048,14 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                     setEditSelectedPayer('');
                     setEditNameError('');
                   }}
-                  className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
+                  className="bg-gray-500 text-white px-6 py-2 font-mono border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   onClick={handleSaveEdit}
                   disabled={!editOrderName || !editOrderValue || editSelectedPeople.length === 0 || !editSelectedPayer}
-                  className="bg-[#829aff] text-white px-6 py-2 font-mono border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none"
+                  className="bg-[#829aff] text-white px-6 py-2 font-mono border-2 border-black dark:border-gray-300 shadow-[4px_4px_0px_0px_black] dark:shadow-[4px_4px_0px_0px_white] hover:shadow-[6px_6px_0px_0px_black] dark:hover:shadow-[6px_6px_0px_0px_white] transition-all duration-150 ease-in-out disabled:bg-gray-400 disabled:shadow-none"
                 >
                   {t('save')}
                 </button>

@@ -16,6 +16,7 @@ import {
   createNewBill
 } from '../utils/databaseUtils';
 import { createNewBillInGroup, getGroupBillMembers } from '@/app/service/groupBill.service';
+import { getGlobalMembersByIds } from '@/app/service/globalMember.service';
 import { isBillEmpty } from '../utils/billUtils';
 import type { UserStore } from '../../../store/user.store';
 
@@ -294,20 +295,45 @@ export const useBillInitialization = (
       if (selectedMemberIds) {
         // Only add selected members
         const selectedIds = selectedMemberIds.split(',');
-        const groupMembers = await getGroupBillMembers(groupBillId);
-        const selectedMembers = groupMembers.filter(member => 
-          selectedIds.includes(member.id)
-        );
         
-        const peopleFromGroup = selectedMembers.map(member => ({
-          name: member.name,
-          value: 0,
-          promptpay: member.promptpay
-        }));
+        // Try to get global members first (for members selected from global members)
+        try {
+          const globalMembers = await getGlobalMembersByIds(selectedIds);
+          if (globalMembers.length > 0) {
+            const peopleFromGlobalMembers = globalMembers.map(member => ({
+              name: member.name,
+              value: 0,
+              promptpay: member.promptpay
+            }));
 
-        // Set only the selected people in the new bill
-        if (setPeople) {
-          setPeople(peopleFromGroup);
+            // Set the selected global members in the new bill
+            if (setPeople) {
+              setPeople(peopleFromGlobalMembers);
+            }
+          } else {
+            // If no global members found, try group members (for backward compatibility)
+            const groupMembers = await getGroupBillMembers(groupBillId);
+            const selectedMembers = groupMembers.filter(member => 
+              selectedIds.includes(member.id)
+            );
+            
+            const peopleFromGroup = selectedMembers.map(member => ({
+              name: member.name,
+              value: 0,
+              promptpay: member.promptpay
+            }));
+
+            // Set only the selected people in the new bill
+            if (setPeople) {
+              setPeople(peopleFromGroup);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching members by IDs:', error);
+          // Fallback to empty bill
+          if (setPeople) {
+            setPeople([]);
+          }
         }
       } else {
         // No members selected, create empty bill

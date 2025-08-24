@@ -117,6 +117,24 @@ export const useBillManagement = () => {
     setNewPromptpay('');
   }, [newName, newPromptpay, people, t]);
 
+  const handleAddPersonFromGlobal = useCallback((memberName: string, memberPromptpay?: string) => {
+    const nameExists = people.some(
+      person => person.name.toLowerCase() === memberName.toLowerCase()
+    );
+
+    if (nameExists) {
+      toast.error(t('nameAlreadyExists'));
+      return;
+    }
+
+    setPeople(prev => [...prev, { 
+      name: memberName, 
+      value: 0,
+      promptpay: memberPromptpay || undefined
+    }]);
+    toast.success(`${memberName} added successfully`);
+  }, [people, t]);
+
   const handleRemovePerson = useCallback((index: number) => {
     const personToRemove = people[index].name;
     const newPeople = people.filter((_, i) => i !== index);
@@ -478,6 +496,7 @@ export const useBillManagement = () => {
 
     // Handlers
     handleAddPerson,
+    handleAddPersonFromGlobal,
     handleRemovePerson,
     handleAddOrder,
     handleRemoveOrder,

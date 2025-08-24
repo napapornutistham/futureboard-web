@@ -451,3 +451,30 @@ export async function deleteGroupBillMember(memberId: string): Promise<boolean> 
 
   return true;
 } 
+
+export async function addGlobalMembersToGroupBill(groupBillId: string, globalMemberIds: string[]): Promise<boolean> {
+  try {
+    // Get the global members by IDs
+    const { getGlobalMembersByIds } = await import('@/app/service/globalMember.service');
+    const globalMembers = await getGlobalMembersByIds(globalMemberIds);
+    
+    if (globalMembers.length === 0) {
+      console.error('No global members found for the provided IDs');
+      return false;
+    }
+
+    // Add each global member to the group bill
+    const memberPromises = globalMembers.map(member => 
+      addGroupBillMember(groupBillId, member.name, member.promptpay || undefined)
+    );
+
+    const results = await Promise.all(memberPromises);
+    const successCount = results.filter(result => result !== null).length;
+
+    console.log(`Successfully added ${successCount} out of ${globalMembers.length} members to group bill`);
+    return successCount > 0;
+  } catch (error) {
+    console.error('Error adding global members to group bill:', error);
+    return false;
+  }
+} 

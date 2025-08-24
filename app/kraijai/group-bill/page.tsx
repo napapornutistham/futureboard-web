@@ -15,7 +15,8 @@ import {
   deleteGroupBill,
   updateGroupBill,
   getGroupBillWithBills,
-  calculateGroupBillStats
+  calculateGroupBillStats,
+  addGlobalMembersToGroupBill
 } from '@/app/service/groupBill.service';
 import { formatNumber } from '@/app/kraijai/app/utils/billUtils';
 import { GlobalMember, getGlobalMembers } from '@/app/service/globalMember.service';
@@ -158,6 +159,16 @@ export default function GroupBillPage() {
       const newGroupBill = await createGroupBill(user.userId, groupBillName.trim(), groupBillDescription.trim() || undefined);
       
       if (newGroupBill) {
+        // If members were selected, add them to the group bill
+        if (selectedMembers.length > 0) {
+          try {
+            await addGlobalMembersToGroupBill(newGroupBill.id, selectedMembers);
+          } catch (error) {
+            console.error('Error adding members to group bill:', error);
+            // Continue anyway, the group bill was created successfully
+          }
+        }
+
         setGroupBills(prev => [newGroupBill, ...prev]);
         setShowCreateModal(false);
         setGroupBillName('');
@@ -348,19 +359,22 @@ export default function GroupBillPage() {
             
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-6">
               <div className="flex-1">
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-mono mb-2 sm:mb-3">{t('groupBills')}</h1>
-                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 font-mono">
-                  Manage multiple bills in organized groups
-                </p>
+                                            <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6">
+              <div className="flex items-center gap-4 sm:gap-6">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-mono">{t('groupBills')}</h1>
+                <button
+                  onClick={openMemberSelectionModal}
+                  className="w-full sm:w-auto bg-[#829aff] text-white px-4 sm:px-6 py-3 sm:py-3 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono font-bold flex items-center justify-center gap-2 text-sm sm:text-base min-h-[44px]"
+                >
+                  <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
+                  {t('createGroupBill')}
+                </button>
               </div>
-              
-              <button
-                onClick={openMemberSelectionModal}
-                className="w-full sm:w-auto bg-[#829aff] text-white px-4 sm:px-6 py-3 sm:py-3 rounded-lg border-2 border-black shadow-[4px_4px_0px_0px_black] hover:shadow-[6px_6px_0px_0px_black] transition-all font-mono font-bold flex items-center justify-center gap-2 text-sm sm:text-base min-h-[44px]"
-              >
-                <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-                {t('createGroupBill')}
-              </button>
+              {/* <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 font-mono">
+                Manage multiple bills in organized groups
+              </p> */}
+            </div>
+              </div>
             </div>
           </div>
 

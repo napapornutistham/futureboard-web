@@ -131,3 +131,28 @@ export async function deleteGlobalMember(id: string): Promise<boolean> {
     throw error;
   }
 } 
+
+// Get global members by IDs
+export async function getGlobalMembersByIds(ids: string[]): Promise<GlobalMember[]> {
+  try {
+    const authHeader = await getAuthHeader();
+    
+    const response = await fetch(`/kraijai/api/global-members/by-ids?ids=${ids.join(',')}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to fetch global members by IDs');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching global members by IDs:', error);
+    throw error;
+  }
+} 
