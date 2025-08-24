@@ -115,10 +115,10 @@ export async function GET(request: Request) {
       return Response.json({ error: 'Share not found' }, { status: 404 });
     }
 
-    // Check if the share has expired
-    if (new Date(data.expires_at) < new Date()) {
-      return Response.json({ error: 'Share has expired' }, { status: 410 });
-    }
+    // // Check if the share has expired
+    // if (new Date(data.expires_at) < new Date()) {
+    //   return Response.json({ error: 'Share has expired' }, { status: 410 });
+    // }
 
     return Response.json(data);
   } catch (error: unknown) {
