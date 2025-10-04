@@ -334,8 +334,80 @@ export default function SharedBill() {
           </div>
         </div>
 
+
+
+        {/* Payment Instructions - Mobile Optimized */}
+        <div className="mt-6">
+          <h3 className="font-bold text-lg mb-3">💸 {t('paymentInstructions')}</h3>
+          {(() => {
+            const paymentDetails = calculatePaymentDetails(
+              shareData.people, 
+              shareData.orders, 
+              shareData.vatEnabled ?? false, 
+              shareData.vatPercent ?? 7, 
+              shareData.serviceChargeEnabled ?? false, 
+              shareData.serviceChargePercent ?? 10,
+              shareData.vatCalculationType ?? 'percentage',
+              shareData.vatFixedAmount ?? 0,
+              shareData.serviceChargeCalculationType ?? 'percentage',
+              shareData.serviceChargeFixedAmount ?? 0
+            );
+            
+            // Debug logging to verify the fix is working
+            console.log('Payment Details:', paymentDetails);
+            
+            if (paymentDetails.length === 0) {
+              return (
+                <div className="text-center p-6 bg-green-50 dark:bg-green-900/20 rounded-lg border-2 border-green-200 dark:border-green-700">
+                  <div className="text-4xl mb-2">✅</div>
+                  <p className="font-bold text-green-800 dark:text-green-200 text-lg">{t('allPaymentsSettled')}</p>
+                  <p className="text-sm text-green-600 dark:text-green-300">{t('noMoneyTransfersNeeded')}</p>
+                </div>
+              );
+            }
+            
+            // Calculate total amount in payments for verification
+            const totalPayments = paymentDetails.reduce((sum, payment) => sum + payment.amount, 0);
+            
+            return (
+              <div className="space-y-3">
+                {/* Payment Summary */}
+                <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border-2 border-blue-200 dark:border-blue-700">
+                  <div className="text-center">
+                    <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                      Total Amount to Transfer: {formatNumber(totalPayments)} {t('thb')}
+                    </span>
+                  </div>
+                </div>
+                
+                {/* Individual Payment Instructions */}
+                {paymentDetails.map((payment, index) => (
+                  <div key={index} className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 rounded-lg border-2 border-black shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white]">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('payment')} #{index + 1}</span>
+                      <span className="text-xs bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded-full">{t('required')}</span>
+                    </div>
+                    <div className="text-center">
+                      <div className="flex items-center justify-center gap-2 mb-2">
+                        <span className="font-bold text-lg">{payment.from}</span>
+                        <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                        <span className="font-bold text-lg">{payment.to}</span>
+                      </div>
+                      <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        {formatNumber(payment.amount)} {t('thb')}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+
         {/* Individual Balances - Mobile Optimized with Search */}
-        <div className="mb-6">
+        <div className="mb-6 mt-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-2">
             <h3 className="font-bold text-lg">👥 {t('individualBalances')}</h3>
             <div className="relative">
@@ -481,76 +553,6 @@ export default function SharedBill() {
               );
             })}
           </div>
-        </div>
-
-        {/* Payment Instructions - Mobile Optimized */}
-        <div className="mt-6">
-          <h3 className="font-bold text-lg mb-3">💸 {t('paymentInstructions')}</h3>
-          {(() => {
-            const paymentDetails = calculatePaymentDetails(
-              shareData.people, 
-              shareData.orders, 
-              shareData.vatEnabled ?? false, 
-              shareData.vatPercent ?? 7, 
-              shareData.serviceChargeEnabled ?? false, 
-              shareData.serviceChargePercent ?? 10,
-              shareData.vatCalculationType ?? 'percentage',
-              shareData.vatFixedAmount ?? 0,
-              shareData.serviceChargeCalculationType ?? 'percentage',
-              shareData.serviceChargeFixedAmount ?? 0
-            );
-            
-            // Debug logging to verify the fix is working
-            console.log('Payment Details:', paymentDetails);
-            
-            if (paymentDetails.length === 0) {
-              return (
-                <div className="text-center p-6 bg-green-50 dark:bg-green-900/20 rounded-lg border-2 border-green-200 dark:border-green-700">
-                  <div className="text-4xl mb-2">✅</div>
-                  <p className="font-bold text-green-800 dark:text-green-200 text-lg">{t('allPaymentsSettled')}</p>
-                  <p className="text-sm text-green-600 dark:text-green-300">{t('noMoneyTransfersNeeded')}</p>
-                </div>
-              );
-            }
-            
-            // Calculate total amount in payments for verification
-            const totalPayments = paymentDetails.reduce((sum, payment) => sum + payment.amount, 0);
-            
-            return (
-              <div className="space-y-3">
-                {/* Payment Summary */}
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border-2 border-blue-200 dark:border-blue-700">
-                  <div className="text-center">
-                    <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                      Total Amount to Transfer: {formatNumber(totalPayments)} {t('thb')}
-                    </span>
-                  </div>
-                </div>
-                
-                {/* Individual Payment Instructions */}
-                {paymentDetails.map((payment, index) => (
-                  <div key={index} className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 rounded-lg border-2 border-black shadow-[2px_2px_0px_0px_black] dark:shadow-[2px_2px_0px_0px_white]">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('payment')} #{index + 1}</span>
-                      <span className="text-xs bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded-full">{t('required')}</span>
-                    </div>
-                    <div className="text-center">
-                      <div className="flex items-center justify-center gap-2 mb-2">
-                        <span className="font-bold text-lg">{payment.from}</span>
-                        <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                        </svg>
-                        <span className="font-bold text-lg">{payment.to}</span>
-                      </div>
-                      <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                        {formatNumber(payment.amount)} {t('thb')}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
         </div>
       </div>
 
